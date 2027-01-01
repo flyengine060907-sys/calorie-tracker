@@ -121,6 +121,55 @@
       .main { padding: 30px 36px 48px; }
     }
 
+    /* Private Black-Gold Hero Cover Card */
+    .hero-card {
+      position: relative;
+      overflow: hidden;
+      border-radius: 24px;
+      padding: 24px 24px 20px;
+      margin-bottom: 18px;
+      background:
+        radial-gradient(circle at 88% 12%, rgba(245, 198, 92, 0.25) 0%, rgba(245, 198, 92, 0) 48%),
+        radial-gradient(circle at 10% 95%, rgba(234, 88, 12, 0.18) 0%, rgba(234, 88, 12, 0) 46%),
+        linear-gradient(135deg, #0a0f1d 0%, #151f35 55%, #231c15 100%);
+      border: 1px solid rgba(234, 179, 8, 0.34);
+      box-shadow: 0 22px 46px -14px rgba(10, 15, 29, 0.44), inset 0 1px 0 rgba(255, 255, 255, 0.10);
+      color: #f8fafc;
+    }
+    .hero-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+    .hero-eyebrow { font-size: 11px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: #e6c677; }
+    .hero-num-row { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
+    .hero-num {
+      font-size: 44px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.05;
+      font-variant-numeric: tabular-nums;
+      background: linear-gradient(180deg, #ffffff 15%, #f5df9e 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .hero-target { font-size: 14px; font-weight: 600; color: rgba(226, 232, 240, 0.72); }
+    .hero-bar { width: 100%; height: 8px; background: rgba(255, 255, 255, 0.12); border-radius: 999px; overflow: hidden; margin: 12px 0 16px; }
+    .hero-bar .progress-fill { background: linear-gradient(90deg, #34d399, #f5c65c); }
+    .hero-macros {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px;
+      padding-top: 14px; border-top: 1px solid rgba(255, 255, 255, 0.10);
+    }
+    .hero-macro-box {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 14px; padding: 10px 8px; text-align: center;
+    }
+    .hero-macro-name { font-size: 11px; color: rgba(203, 213, 225, 0.72); font-weight: 600; }
+    .hero-macro-val { font-size: 15px; font-weight: 800; margin-top: 4px; font-variant-numeric: tabular-nums; color: #ffffff; }
+    .hero-btn {
+      font-size: 11px; font-weight: 700; padding: 4px 11px; border-radius: 999px;
+      background: rgba(255, 255, 255, 0.10); border: 1px solid rgba(255, 255, 255, 0.18);
+      color: #f8fafc; cursor: pointer;
+    }
+    @media (max-width: 480px) {
+      .hero-card { padding: 20px 18px 16px; }
+      .hero-num { font-size: 36px; }
+      .hero-macro-val { font-size: 13px; }
+    }
+
     .grid-2 { display: grid; grid-template-columns: 1fr; gap: 14px; }
     .grid-3 { display: grid; grid-template-columns: 1fr; gap: 12px; }
     @media (min-width: 640px) {
@@ -337,25 +386,23 @@
 
       <!-- TAB 1: 今日记录 -->
       <section id="page-today" class="page active">
-        <div class="card">
-          <div class="card-head" style="margin-bottom:6px;">
-            <div>
-              <div class="kpi-label">今日已摄入 / 目标热量</div>
-              <div style="display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;">
-                <span id="kpiTodayKcal" class="kpi-val text-orange">0</span>
-                <span id="kpiTargetText" style="font-size:13px;color:var(--muted);">/ 2000 kcal</span>
-              </div>
-            </div>
-            <div style="text-align:right;">
-              <span id="kpiRemainBadge" class="badge badge-green" style="font-size:12px;padding:4px 9px;">剩余 2000 kcal</span>
-              <div style="margin-top:6px;"><button class="btn btn-ghost" onclick="switchTab('settings')">调整目标</button></div>
+        <div class="hero-card">
+          <div class="hero-top">
+            <span class="hero-eyebrow">DAILY METABOLISM · CALORIE LEDGER</span>
+            <div style="display:flex;align-items:center;gap:6px;">
+              <span id="kpiRemainBadge" class="badge badge-green" style="font-size:11px;padding:4px 10px;">剩余 2000 kcal</span>
+              <button class="hero-btn" onclick="switchTab('settings')">调目标</button>
             </div>
           </div>
-          <div class="progress-bar"><div id="barTodayKcal" class="progress-fill" style="width:0%"></div></div>
-          <div class="macro-grid">
-            <div class="macro-box"><div class="macro-name">蛋白质 (合格)</div><div id="mProtein" class="macro-val text-blue">0 / 125g</div></div>
-            <div class="macro-box"><div class="macro-name">碳水 (合格)</div><div id="mCarb" class="macro-val text-amber">0 / 250g</div></div>
-            <div class="macro-box"><div class="macro-name">脂肪 (上限)</div><div id="mFat" class="macro-val text-orange">0 / 56g</div></div>
+          <div class="hero-num-row">
+            <span id="kpiTodayKcal" class="hero-num">0</span>
+            <span id="kpiTargetText" class="hero-target">/ 2000 kcal</span>
+          </div>
+          <div class="hero-bar"><div id="barTodayKcal" class="progress-fill" style="width:0%"></div></div>
+          <div class="hero-macros">
+            <div class="hero-macro-box"><div class="hero-macro-name">蛋白质 (合格)</div><div id="mProtein" class="hero-macro-val" style="color:#93c5fd;">0 / 125g</div></div>
+            <div class="hero-macro-box"><div class="hero-macro-name">碳水 (合格)</div><div id="mCarb" class="hero-macro-val" style="color:#fcd34d;">0 / 250g</div></div>
+            <div class="hero-macro-box"><div class="hero-macro-name">脂肪 (上限)</div><div id="mFat" class="hero-macro-val" style="color:#fdba74;">0 / 56g</div></div>
           </div>
         </div>
 
