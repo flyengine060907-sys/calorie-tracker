@@ -313,9 +313,9 @@
           </div>
           <div class="progress-bar"><div id="barTodayKcal" class="progress-fill" style="width:0%"></div></div>
           <div class="macro-grid">
-            <div class="macro-box"><div class="macro-name">蛋白质</div><div id="mProtein" class="macro-val text-blue">0g</div></div>
-            <div class="macro-box"><div class="macro-name">碳水化合物</div><div id="mCarb" class="macro-val text-amber">0g</div></div>
-            <div class="macro-box"><div class="macro-name">脂肪</div><div id="mFat" class="macro-val text-orange">0g</div></div>
+            <div class="macro-box"><div class="macro-name">蛋白质 (合格)</div><div id="mProtein" class="macro-val text-blue">0 / 125g</div></div>
+            <div class="macro-box"><div class="macro-name">碳水 (合格)</div><div id="mCarb" class="macro-val text-amber">0 / 250g</div></div>
+            <div class="macro-box"><div class="macro-name">脂肪 (上限)</div><div id="mFat" class="macro-val text-orange">0 / 56g</div></div>
           </div>
         </div>
 
@@ -335,7 +335,7 @@
             <button class="pill" data-meal="加餐" onclick="selectMeal('加餐')">加餐/夜宵</button>
           </div>
 
-          <input id="foodSearch" class="input" type="search" placeholder="搜300+食物（如：炸鸡腿 / 蓝莓 / 西兰花 / 萨莉亚 / 海底捞 / 肯德基中薯 / 沙县鸡腿饭 / 方便面）" oninput="renderFoodPicker()" />
+          <input id="foodSearch" class="input" type="search" placeholder="搜400+食物（如：无糖冰红茶 / 炸鸡腿 / 鸭血粉丝汤 / 蓝莓 / 萨莉亚 / 海底捞 / 肯德基中薯）" oninput="renderFoodPicker()" />
 
           <div id="catTabs" class="cat-tabs" style="margin-top:10px;"></div>
           <div id="foodGrid" class="food-grid"></div>
@@ -404,6 +404,14 @@
             <span id="avg7Label" class="card-sub">日均 0 kcal</span>
           </div>
           <div id="calChart" class="chart-box"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <span class="card-title">近 7 天三大营养素合格折线图</span>
+            <span id="macroTargetSummary" class="card-sub">按每日目标自动计算</span>
+          </div>
+          <div id="macroLineCharts" class="chart-box"></div>
         </div>
 
         <div class="card">
@@ -883,7 +891,112 @@
       ['牛奶巧克力（德芙）', '水果/饮品/零食', '1小排(43g)', 43, 235, 3.2, 25, 13.5],
       ['椰子水（100%无加糖）', '水果/饮品/零食', '1瓶(330ml)', 330, 75, 0.5, 18, 0],
       ['冰红茶 / 绿茶（含糖瓶装）', '水果/饮品/零食', '1瓶(500ml)', 500, 185, 0, 46, 0],
+      ['无糖冰红茶（康师傅/统一）', '水果/饮品/零食', '1瓶(500ml)', 500, 0, 0, 0, 0],
+      ['无糖绿茶 / 无糖茉莉花茶 / 无糖乌龙茶', '水果/饮品/零食', '1瓶(500ml)', 500, 0, 0, 0, 0],
+      ['元气森林 气泡水（白桃/卡曼橘等0糖）', '水果/饮品/零食', '1瓶(480ml)', 480, 0, 0, 0, 0],
       ['东方树叶 / 三得利无糖茶', '水果/饮品/零食', '1瓶(500ml)', 500, 0, 0, 0, 0],
+      ['无糖王老吉 / 无糖凉茶', '水果/饮品/零食', '1罐(310ml)', 310, 0, 0, 0, 0],
+      ['王老吉 / 加多宝凉茶（红罐）', '水果/饮品/零食', '1罐(310ml)', 310, 115, 0, 28, 0],
+      ['脉动（青柠/水蜜桃）', '水果/饮品/零食', '1瓶(600ml)', 600, 120, 0, 29, 0],
+      ['宝矿力水特 / 尖叫 / 电解质水', '水果/饮品/零食', '1瓶(500ml)', 500, 125, 0, 31, 0],
+      ['红牛 / 东鹏特饮（功能饮料）', '水果/饮品/零食', '1罐(250ml)', 250, 135, 0, 33, 0],
+      ['农夫山泉 茶π（果味茶）', '水果/饮品/零食', '1瓶(500ml)', 500, 165, 0, 41, 0],
+      ['康师傅 冰糖雪梨 / 酸梅汤', '水果/饮品/零食', '1瓶(500ml)', 500, 210, 0, 52, 0],
+      ['统一 阿萨姆奶茶', '水果/饮品/零食', '1瓶(500ml)', 500, 240, 3.5, 42, 6.5],
+      ['维他柠檬茶（盒装）', '水果/饮品/零食', '1盒(250ml)', 250, 135, 0, 33, 0],
+      ['维他柠檬茶（瓶装）', '水果/饮品/零食', '1瓶(500ml)', 500, 270, 0, 66, 0],
+      ['旺仔牛奶（罐装）', '水果/饮品/零食', '1罐(245ml)', 245, 185, 5.8, 26, 6.2],
+      ['营养快线', '水果/饮品/零食', '1瓶(500ml)', 500, 245, 5, 48, 3.5],
+      ['养乐多 / 益力多（原味）', '水果/饮品/零食', '1瓶(100ml)', 100, 70, 1.2, 16, 0],
+      ['养乐多（低糖蓝瓶）', '水果/饮品/零食', '1瓶(100ml)', 100, 46, 1.2, 10, 0],
+      ['椰树牌椰汁', '水果/饮品/零食', '1罐(245ml)', 245, 125, 1.5, 17, 5.5],
+      ['露露 杏仁露', '水果/饮品/零食', '1罐(240ml)', 240, 115, 2.2, 16, 4.5],
+      ['芬达橙味 / 美年达（瓶装）', '水果/饮品/零食', '1瓶(500ml)', 500, 220, 0, 55, 0],
+      ['鲜榨橙汁 / 苹果汁', '水果/饮品/零食', '1杯(300ml)', 300, 135, 1.5, 32, 0.3],
+      ['库迪 生椰拿铁 / 柚见美式', '奶茶/咖啡/便利店', '1杯(450ml)', 450, 195, 3, 28, 8],
+      ['古茗 / 茶百道 杨枝甘露（少糖）', '奶茶/咖啡/便利店', '1杯(500ml)', 500, 320, 4, 58, 8],
+      ['一点点 波霸奶茶 / 四季奶青（半糖）', '奶茶/咖啡/便利店', '1杯(500ml)', 500, 360, 4, 56, 13],
+
+      // === 大学食堂 / 江苏南京高频菜 & 粉面汤粥 ===
+      ['鸭血粉丝汤（南京/江苏经典）', '中式家常/汤', '1碗', 550, 430, 18, 58, 13],
+      ['牛肉粉丝汤', '中式家常/汤', '1碗', 550, 450, 22, 56, 14],
+      ['脆皮鸡饭 / 烤肉拌饭', '沙县/麻辣烫/快餐', '1份', 520, 860, 34, 96, 36],
+      ['重庆鸡公煲（1人份含米饭）', '沙县/麻辣烫/快餐', '1份', 620, 880, 42, 94, 35],
+      ['热干面（武汉芝麻酱）', '沙县/麻辣烫/快餐', '1碗', 320, 620, 15, 84, 24],
+      ['葱油拌面', '沙县/麻辣烫/快餐', '1碗', 280, 510, 12, 74, 18],
+      ['番茄鸡蛋面 / 阳春面', '沙县/麻辣烫/快餐', '1碗', 500, 460, 15, 76, 10],
+      ['红烧牛肉面 / 排骨面 / 肥肠面', '沙县/麻辣烫/快餐', '1碗', 600, 680, 26, 88, 24],
+      ['炒河粉 / 干炒牛河', '沙县/麻辣烫/快餐', '1盘', 400, 720, 20, 88, 32],
+      ['炒乌冬面', '沙县/麻辣烫/快餐', '1盘', 380, 590, 16, 84, 20],
+      ['锅包肉 / 糖醋里脊', '中式家常/汤', '1份', 200, 540, 22, 46, 30],
+      ['梅菜扣肉 / 粉蒸肉', '中式家常/汤', '1份', 180, 560, 19, 18, 46],
+      ['农家小炒肉 / 辣椒炒肉', '中式家常/汤', '1份', 200, 360, 18, 10, 28],
+      ['小炒黄牛肉', '中式家常/汤', '1份', 200, 310, 28, 8, 18],
+      ['口水鸡 / 辣子鸡', '中式家常/汤', '1份', 200, 420, 28, 12, 29],
+      ['新疆大盘鸡（含土豆鸡块）', '中式家常/汤', '1人份', 300, 490, 32, 34, 25],
+      ['干锅花菜 / 干锅包菜', '中式家常/汤', '1份', 220, 310, 7, 16, 24],
+      ['干锅土豆片 / 干锅千页豆腐', '中式家常/汤', '1份', 220, 390, 12, 32, 24],
+      ['虎皮青椒', '中式家常/汤', '1份', 180, 210, 3, 14, 16],
+      ['肉末茄子', '中式家常/汤', '1份', 220, 340, 9, 16, 26],
+      ['蒸鸡蛋羹 / 水蒸蛋', '中式家常/汤', '1碗', 200, 130, 11, 2, 8.5],
+      ['韭菜炒鸡蛋 / 西葫芦炒蛋', '中式家常/汤', '1份', 200, 235, 13, 8, 17],
+      ['木须肉 / 芹菜炒香干', '中式家常/汤', '1份', 200, 265, 16, 10, 18],
+      ['蚝油生菜 / 蒜蓉油麦菜', '中式家常/汤', '1份', 200, 110, 3.5, 8, 7],
+      ['咸鸭蛋', '肉蛋/蔬菜/水果', '1个(去壳)', 60, 115, 7.6, 2.7, 8.6],
+      ['皮蛋 / 松花蛋', '肉蛋/蔬菜/水果', '1个(去壳)', 60, 102, 8.5, 2.7, 6.4],
+      ['卤鸡爪 / 泡椒凤爪', '肉蛋/蔬菜/水果', '2只', 70, 165, 15, 2, 11],
+      ['卤鸭脖（周黑鸭/绝味）', '肉蛋/蔬菜/水果', '1份(150g带骨)', 150, 240, 24, 6, 13],
+      ['卤鸭锁骨 / 卤鸭翅', '肉蛋/蔬菜/水果', '1份(150g带骨)', 150, 265, 22, 7, 16],
+      ['夫妻肺片 / 凉拌猪耳朵', '中式家常/汤', '1份(150g)', 150, 310, 24, 4, 22],
+      ['胡辣汤', '中式家常/汤', '1碗', 350, 210, 9, 28, 7],
+      ['萝卜牛腩汤 / 羊肉汤', '中式家常/汤', '1碗', 380, 245, 20, 10, 14],
+      ['绿豆汤（微甜）', '中式家常/汤', '1碗(300ml)', 300, 115, 4, 24, 0.2],
+      ['银耳莲子羹（微甜）', '中式家常/汤', '1碗(300ml)', 300, 95, 1.5, 22, 0.1],
+      ['银鹭八宝粥（罐装）', '主食/早点', '1罐(360g)', 360, 275, 6.5, 58, 1.8],
+
+      // === 更多早餐面点 / 速食 / 面包甜点 / 零食 ===
+      ['肠粉（鸡蛋/瘦肉肠粉）', '主食/早点', '1份', 280, 340, 11, 56, 8],
+      ['糯米烧麦', '主食/早点', '2个', 120, 290, 6.5, 48, 8],
+      ['粢饭团（加油条肉松）', '主食/早点', '1个', 260, 560, 13, 86, 18],
+      ['韭菜盒子 / 肉馅饼', '主食/早点', '1个', 130, 310, 9, 38, 14],
+      ['土家酱香饼', '主食/早点', '1份(150g)', 150, 420, 9, 58, 17],
+      ['梅干菜扣肉锅盔', '主食/早点', '1个', 160, 460, 12, 62, 18],
+      ['花卷 / 玉米窝窝头', '主食/早点', '1个', 90, 195, 6, 40, 1.2],
+      ['速食杯面 / 汤达人桶面', '沙县/麻辣烫/快餐', '1桶', 85, 390, 8.5, 52, 16],
+      ['自热小火锅（1盒荤素）', '沙县/麻辣烫/快餐', '1盒', 420, 760, 22, 74, 42],
+      ['肉松小贝（鲍师傅等）', '水果/饮品/零食', '1个', 85, 335, 9, 28, 21],
+      ['蛋黄酥', '水果/饮品/零食', '1个', 55, 235, 4.5, 25, 13],
+      ['老婆饼 / 绿豆糕', '水果/饮品/零食', '1个', 55, 215, 3, 30, 9],
+      ['港式菠萝包', '主食/早点', '1个', 95, 345, 7.5, 48, 13],
+      ['瑞士卷（1切块）', '水果/饮品/零食', '1块(75g)', 75, 255, 4.5, 28, 14],
+      ['泡芙 / 甜甜圈', '水果/饮品/零食', '1个', 65, 240, 4, 26, 13],
+      ['沙琪玛', '水果/饮品/零食', '1块(35g)', 35, 175, 2.5, 21, 9],
+      ['旺旺雪饼 / 旺旺仙贝', '水果/饮品/零食', '2包(约30g)', 30, 145, 1.8, 23, 5],
+      ['趣多多曲奇 / 威化饼干', '水果/饮品/零食', '1份(40g)', 40, 205, 2.5, 26, 10],
+      ['太平梳打饼干', '水果/饮品/零食', '1小包(25g)', 25, 118, 2.2, 17, 4.5],
+      ['蛋黄派 / 巧克力派', '水果/饮品/零食', '1个(30g)', 30, 135, 1.8, 16, 7],
+      ['无穷盐焗鸡爪 / 卤蛋', '水果/饮品/零食', '1小袋(35g)', 35, 75, 7, 1.5, 4.5],
+      ['即食蟹柳 / 鱼豆腐', '水果/饮品/零食', '1份(100g)', 100, 115, 11, 12, 2.5],
+      ['开心果 / 夏威夷果 / 碧根果', '水果/饮品/零食', '1把(30g仁)', 30, 195, 5, 6, 17],
+      ['芒果干 / 葡萄干', '水果/饮品/零食', '1份(50g)', 50, 165, 1, 40, 0.3],
+      ['巧乐兹 / 梦龙雪糕', '水果/饮品/零食', '1支(70g)', 70, 235, 3, 22, 15],
+      ['可爱多甜筒', '水果/饮品/零食', '1支(67g)', 67, 210, 2.8, 27, 10],
+      ['老冰棍 / 绿豆冰棍', '水果/饮品/零食', '1支(75g)', 75, 75, 0.5, 18, 0.2],
+      ['双皮奶 / 龟苓膏（甜品碗）', '水果/饮品/零食', '1碗(200g)', 200, 185, 5.5, 26, 6.5],
+      ['喜之郎果冻 / 布丁', '水果/饮品/零食', '1杯(120g)', 120, 95, 0.3, 23, 0],
+
+      // === 更多常见蔬菜与水果补全 ===
+      ['山药 / 铁棍山药（蒸煮）', '肉蛋/蔬菜/水果', '1份(150g)', 150, 86, 2.8, 18, 0.3],
+      ['芋头（蒸熟）', '肉蛋/蔬菜/水果', '1份(150g)', 150, 120, 3.2, 27, 0.3],
+      ['白萝卜（煮/炖）', '肉蛋/蔬菜/水果', '1份(200g)', 200, 32, 1.4, 7, 0.2],
+      ['秋葵 / 芦笋 / 莴笋', '肉蛋/蔬菜/水果', '1份(150g)', 150, 36, 3, 6.5, 0.3],
+      ['洋葱 / 蒜薹 / 豆角', '肉蛋/蔬菜/水果', '1份(150g)', 150, 58, 2.5, 12, 0.3],
+      ['空心菜 / 茼蒿 / 红薯叶（清炒）', '肉蛋/蔬菜/水果', '1份(180g)', 180, 95, 4, 7, 6],
+      ['荔枝 / 桂圆（去壳果肉）', '肉蛋/蔬菜/水果', '1份(150g)', 150, 108, 1.5, 26, 0.3],
+      ['山竹（去壳果肉）', '肉蛋/蔬菜/水果', '3个(约100g肉)', 100, 72, 0.5, 18, 0.4],
+      ['冬枣 / 鲜枣', '肉蛋/蔬菜/水果', '1份(100g)', 100, 105, 1.2, 26, 0.2],
+      ['杨梅 / 桑葚 / 李子', '肉蛋/蔬菜/水果', '1份(150g)', 150, 52, 1.2, 12, 0.3],
+      ['柿子 / 木瓜 / 枇杷', '肉蛋/蔬菜/水果', '1个(150g)', 150, 95, 1, 24, 0.2],
       ['矿泉水 / 冰美式(无糖)', '水果/饮品/零食', '1杯(400ml)', 400, 5, 0, 1, 0],
       ['无糖可乐 / 零度雪碧', '水果/饮品/零食', '1瓶(500ml)', 500, 0, 0, 0, 0],
       ['可口可乐 / 雪碧（听装）', '水果/饮品/零食', '1听(330ml)', 330, 142, 0, 35, 0],
@@ -1278,10 +1391,20 @@
         </div>`;
     }
 
+    function macroTargets() {
+      const kcal = Number(state.daily_target || 2000);
+      return {
+        p: Math.round((kcal * 0.25) / 4), // 蛋白质 25% 供能（4 kcal/g）
+        c: Math.round((kcal * 0.50) / 4), // 碳水 50% 供能（4 kcal/g）
+        f: Math.round((kcal * 0.25) / 9)  // 脂肪 25% 供能（9 kcal/g）
+      };
+    }
+
     function renderTodayPage() {
       const t = todayStr();
       const s = sumDay(t);
       const target = Number(state.daily_target || 2000);
+      const mt = macroTargets();
       const remain = target - s.kcal;
       const pct = target > 0 ? Math.min(100, Math.round((s.kcal / target) * 100)) : 0;
 
@@ -1299,9 +1422,9 @@
       bar.style.width = pct + '%';
       bar.style.background = remain < 0 ? 'var(--red)' : pct > 85 ? 'var(--amber)' : 'var(--green)';
 
-      document.getElementById('mProtein').textContent = s.p + 'g';
-      document.getElementById('mCarb').textContent = s.c + 'g';
-      document.getElementById('mFat').textContent = s.f + 'g';
+      document.getElementById('mProtein').textContent = `${s.p} / ${mt.p}g`;
+      document.getElementById('mCarb').textContent = `${s.c} / ${mt.c}g`;
+      document.getElementById('mFat').textContent = `${s.f} / ${mt.f}g`;
 
       document.getElementById('todayCountLabel').textContent = `${s.items.length} 条`;
       document.getElementById('todayLogList').innerHTML = s.items.length
@@ -1349,7 +1472,8 @@
       for (let i = 6; i >= 0; i--) {
         const dt = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i);
         const ds = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
-        days.push({ ds, label: `${dt.getMonth() + 1}/${dt.getDate()}`, kcal: sumDay(ds).kcal });
+        const dSum = sumDay(ds);
+        days.push({ ds, label: `${dt.getMonth() + 1}/${dt.getDate()}`, kcal: dSum.kcal, p: dSum.p, c: dSum.c, f: dSum.f });
       }
       const nonZero = days.filter((x) => x.kcal > 0);
       const avg7 = nonZero.length ? Math.round(nonZero.reduce((a, b) => a + b.kcal, 0) / nonZero.length) : 0;
@@ -1381,6 +1505,44 @@
           <line x1="${padL}" y1="${H - padB}" x2="${W - padR}" y2="${H - padB}" stroke="#cbd5e1"/>
           ${bars}
         </svg>`;
+
+      // 三大营养素 7 天达标折线图（虚线为每日合格标准线）
+      const mt = macroTargets();
+      document.getElementById('macroTargetSummary').textContent = `每日合格：蛋白 ≥${mt.p}g · 碳水 ≈${mt.c}g · 脂肪 ≤${mt.f}g`;
+      const makeMacroLineSvg = (title, key, std, color, ruleText) => {
+        const mh = 128, mpL = 44, mpR = 16, mpT = 20, mpB = 24;
+        const maxV = Math.max(std * 1.3, ...days.map((d) => d[key]), 20);
+        const xM = (i) => mpL + (i / 6) * (W - mpL - mpR);
+        const yM = (v) => mpT + (1 - v / maxV) * (mh - mpT - mpB);
+        const stdY = yM(std);
+        const poly = days.map((d, i) => `${xM(i).toFixed(1)},${yM(d[key]).toFixed(1)}`).join(' ');
+        const pts = days.map((d, i) => {
+          const x = xM(i), y = yM(d[key]);
+          const val = Math.round(d[key]);
+          return `
+            <circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3.8" fill="${color}"/>
+            ${val > 0 ? `<text x="${x.toFixed(1)}" y="${(y - 7).toFixed(1)}" fill="#0f172a" font-size="10" font-weight="700" text-anchor="middle">${val}g</text>` : ''}
+            <text x="${x.toFixed(1)}" y="${mh - 6}" fill="#64748b" font-size="10" text-anchor="middle">${d.label}</text>`;
+        }).join('');
+        return `
+          <div style="margin-bottom:10px;padding:8px 10px;border-radius:10px;background:var(--bg);border:1px solid var(--border);">
+            <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px;">
+              <span style="font-weight:700;color:${color};">${title}</span>
+              <span style="color:var(--muted);">${ruleText}（虚线）</span>
+            </div>
+            <svg viewBox="0 0 ${W} ${mh}" style="width:100%;max-width:600px;height:auto;display:block;margin:0 auto;">
+              <line x1="${mpL}" y1="${stdY.toFixed(1)}" x2="${W - mpR}" y2="${stdY.toFixed(1)}" stroke="${color}" stroke-dasharray="4 3" stroke-opacity="0.7" stroke-width="1.4"/>
+              <text x="${mpL - 4}" y="${(stdY + 3).toFixed(1)}" fill="${color}" font-size="10" font-weight="700" text-anchor="end">${std}g</text>
+              <line x1="${mpL}" y1="${mh - mpB}" x2="${W - mpR}" y2="${mh - mpB}" stroke="#cbd5e1"/>
+              <polyline fill="none" stroke="${color}" stroke-width="2.4" points="${poly}"/>
+              ${pts}
+            </svg>
+          </div>`;
+      };
+      document.getElementById('macroLineCharts').innerHTML =
+        makeMacroLineSvg('蛋白质 (g)', 'p', mt.p, '#2563eb', `每日合格 ≥ ${mt.p}g`) +
+        makeMacroLineSvg('碳水化合物 (g)', 'c', mt.c, '#d97706', `每日合格 ≈ ${mt.c}g`) +
+        makeMacroLineSvg('脂肪 (g)', 'f', mt.f, '#ea580c', `每日合格 ≤ ${mt.f}g`);
 
       // Weight chart
       const wPts = Object.entries(state.weights || {}).sort((a, b) => a[0].localeCompare(b[0])).slice(-14);
