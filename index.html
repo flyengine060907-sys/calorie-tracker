@@ -1,0 +1,1389 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#ffffff" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="热量账本" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
+  <title>每日热量账本 · Calorie Tracker</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #f1f5f9;
+      --card: #ffffff;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #64748b;
+      --green: #059669;
+      --green-soft: rgba(5, 150, 105, 0.11);
+      --orange: #ea580c;
+      --orange-soft: rgba(234, 88, 12, 0.11);
+      --red: #e11d48;
+      --red-soft: rgba(225, 29, 72, 0.10);
+      --amber: #d97706;
+      --amber-soft: rgba(217, 119, 6, 0.12);
+      --blue: #2563eb;
+      --blue-soft: rgba(37, 99, 235, 0.10);
+      --purple: #7c3aed;
+      --purple-soft: rgba(124, 58, 237, 0.10);
+      --radius: 14px;
+      --nav-h: 64px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.5;
+      padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 16px);
+    }
+
+    .app-shell { display: flex; min-height: 100vh; }
+    .sidebar { display: none; }
+    .main { flex: 1; width: 100%; max-width: 980px; margin: 0 auto; padding: 16px 16px 24px; }
+
+    .topbar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; gap: 10px; }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-icon {
+      width: 34px; height: 34px; border-radius: 10px;
+      background: linear-gradient(135deg, #fb923c, #ea580c);
+      display: grid; place-items: center; font-weight: 800; font-size: 15px; color: #ffffff;
+    }
+    .brand h1 { font-size: 17px; font-weight: 700; }
+    .brand p { font-size: 11px; color: var(--muted); }
+    .sync-pill {
+      display: inline-flex; align-items: center; gap: 6px; font-size: 12px;
+      padding: 6px 11px; border-radius: 999px; background: var(--card);
+      border: 1px solid var(--border); color: var(--muted); cursor: pointer;
+    }
+    .sync-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--amber); }
+    .sync-dot.online { background: var(--green); }
+
+    .bottom-nav {
+      position: fixed; left: 0; right: 0; bottom: 0;
+      height: calc(var(--nav-h) + env(safe-area-inset-bottom));
+      padding-bottom: env(safe-area-inset-bottom);
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(12px);
+      border-top: 1px solid var(--border);
+      display: grid; grid-template-columns: repeat(4, 1fr); z-index: 50;
+    }
+    .nav-btn {
+      background: none; border: none; color: var(--muted);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 4px; font-size: 11px; cursor: pointer;
+    }
+    .nav-btn svg { width: 20px; height: 20px; stroke-width: 2; }
+    .nav-btn.active { color: var(--orange); font-weight: 700; }
+
+    @media (min-width: 820px) {
+      body { padding-bottom: 0; }
+      .bottom-nav { display: none; }
+      .sidebar {
+        display: flex; flex-direction: column; width: 220px; background: #ffffff;
+        border-right: 1px solid var(--border); padding: 20px 14px;
+        position: sticky; top: 0; height: 100vh; gap: 6px;
+      }
+      .sidebar .brand { margin-bottom: 18px; padding: 0 6px; }
+      .topbar .brand { display: none; }
+      .side-btn {
+        background: none; border: none; color: var(--muted);
+        display: flex; align-items: center; gap: 10px;
+        padding: 11px 12px; border-radius: 10px; font-size: 14px;
+        cursor: pointer; text-align: left;
+      }
+      .side-btn:hover { background: var(--surface); color: var(--text); }
+      .side-btn.active { background: var(--orange-soft); color: var(--orange); font-weight: 700; }
+      .side-btn svg { width: 18px; height: 18px; }
+      .main { padding: 24px 28px 40px; }
+    }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr; gap: 12px; }
+    .grid-3 { display: grid; grid-template-columns: 1fr; gap: 10px; }
+    @media (min-width: 640px) {
+      .grid-2 { grid-template-columns: 1fr 1fr; }
+      .grid-3 { grid-template-columns: repeat(3, 1fr); }
+    }
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 15px; margin-bottom: 14px;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+    }
+    .card-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; gap: 8px; }
+    .card-title { font-size: 14px; font-weight: 700; color: var(--text); }
+    .card-sub { font-size: 12px; color: var(--muted); }
+
+    .kpi-label { font-size: 12px; color: var(--muted); margin-bottom: 3px; }
+    .kpi-val { font-size: 26px; font-weight: 800; letter-spacing: -0.5px; }
+    .kpi-sub { font-size: 12px; color: var(--muted); margin-top: 3px; }
+    .text-green { color: var(--green); }
+    .text-orange { color: var(--orange); }
+    .text-red { color: var(--red); }
+    .text-blue { color: var(--blue); }
+    .text-amber { color: var(--amber); }
+
+    .progress-bar { width: 100%; height: 8px; background: #e2e8f0; border-radius: 999px; overflow: hidden; margin-top: 8px; }
+    .progress-fill { height: 100%; border-radius: 999px; background: var(--green); transition: width 0.25s ease; }
+
+    .macro-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
+    .macro-box { background: var(--surface); border-radius: 10px; padding: 8px 10px; text-align: center; }
+    .macro-name { font-size: 11px; color: var(--muted); }
+    .macro-val { font-size: 15px; font-weight: 800; margin-top: 2px; }
+
+    .meal-pills { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 10px; }
+    .pill {
+      padding: 8px 6px; border-radius: 10px; border: 1px solid var(--border);
+      background: var(--surface); color: var(--muted); font-size: 12px; font-weight: 600;
+      cursor: pointer; text-align: center;
+    }
+    .pill.active { background: var(--orange-soft); border-color: var(--orange); color: var(--orange); font-weight: 700; }
+
+    .cat-tabs { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 10px; scrollbar-width: none; }
+    .cat-tabs::-webkit-scrollbar { display: none; }
+    .chip {
+      padding: 5px 11px; border-radius: 999px; font-size: 12px; white-space: nowrap;
+      background: var(--surface); border: 1px solid var(--border); color: var(--muted); cursor: pointer;
+    }
+    .chip.selected { background: var(--orange-soft); border-color: var(--orange); color: var(--orange); font-weight: 700; }
+
+    .input, select, textarea {
+      width: 100%; background: var(--surface); border: 1px solid var(--border);
+      border-radius: 10px; padding: 9px 12px; color: var(--text); font-size: 13px;
+      outline: none; font-family: inherit;
+    }
+    .input:focus, select:focus { border-color: var(--orange); background: #ffffff; }
+
+    .food-grid {
+      display: grid; grid-template-columns: 1fr; gap: 7px;
+      max-height: 280px; overflow-y: auto; padding-right: 2px; margin-top: 8px;
+    }
+    @media (min-width: 600px) { .food-grid { grid-template-columns: 1fr 1fr; } }
+    .food-card {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 9px 11px; border-radius: 10px; background: var(--bg);
+      border: 1px solid var(--border); cursor: pointer; text-align: left;
+      transition: border-color 0.12s, background 0.12s;
+    }
+    .food-card:hover { border-color: var(--orange); background: #fff7ed; }
+    .food-name { font-size: 13px; font-weight: 700; color: var(--text); }
+    .food-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .food-kcal { font-size: 14px; font-weight: 800; color: var(--orange); white-space: nowrap; text-align: right; }
+
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 10px 16px; border-radius: 10px; border: none;
+      font-size: 14px; font-weight: 700; cursor: pointer;
+    }
+    .btn-primary { background: var(--orange); color: #ffffff; width: 100%; }
+    .btn-green { background: var(--green); color: #ffffff; }
+    .btn-ghost {
+      background: var(--surface); color: var(--text); border: 1px solid var(--border);
+      font-size: 12px; padding: 6px 11px; font-weight: 600;
+    }
+    .btn-danger { background: var(--red-soft); color: var(--red); font-size: 12px; padding: 4px 8px; font-weight: 600; }
+
+    .badge { font-size: 10px; padding: 2px 6px; border-radius: 6px; font-weight: 700; }
+    .badge-orange { background: var(--orange-soft); color: var(--orange); }
+    .badge-green { background: var(--green-soft); color: var(--green); }
+    .badge-blue { background: var(--blue-soft); color: var(--blue); }
+    .badge-amber { background: var(--amber-soft); color: var(--amber); }
+    .badge-red { background: var(--red-soft); color: var(--red); }
+
+    .log-list { display: flex; flex-direction: column; gap: 7px; }
+    .log-item {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 9px 11px; border-radius: 10px; background: var(--bg); border: 1px solid var(--border);
+    }
+    .log-left { min-width: 0; }
+    .log-title { font-size: 13px; font-weight: 700; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .log-meta { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .log-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+
+    .day-bar {
+      display: flex; align-items: center; justify-content: space-between;
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 12px; padding: 8px 12px; margin-bottom: 14px;
+    }
+    .day-label { font-size: 15px; font-weight: 700; }
+
+    .modal-mask {
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.45);
+      display: none; align-items: center; justify-content: center; padding: 16px; z-index: 100;
+    }
+    .modal-mask.open { display: flex; }
+    .modal {
+      width: 100%; max-width: 440px; background: var(--card);
+      border: 1px solid var(--border); border-radius: 16px; padding: 18px;
+      max-height: 90vh; overflow-y: auto;
+    }
+    .modal h3 { font-size: 16px; margin-bottom: 10px; }
+    .field { margin-bottom: 10px; }
+    .field label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+    .modal-actions { display: flex; gap: 8px; margin-top: 14px; }
+
+    .mode-switch { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 10px; }
+    .quick-qty { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+
+    .page { display: none; }
+    .page.active { display: block; }
+    .empty { text-align: center; padding: 20px 10px; color: var(--muted); font-size: 13px; }
+    .toast {
+      position: fixed; top: 16px; left: 50%; transform: translateX(-50%);
+      background: var(--green); color: #ffffff; padding: 8px 16px;
+      border-radius: 999px; font-size: 13px; font-weight: 700;
+      z-index: 200; opacity: 0; pointer-events: none; transition: opacity 0.2s;
+    }
+    .toast.show { opacity: 1; }
+    .chart-box { width: 100%; overflow-x: auto; }
+  </style>
+</head>
+<body>
+  <div id="toast" class="toast"></div>
+
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-icon">🔥</div>
+        <div>
+          <h1>热量账本</h1>
+          <p id="sideTodayDate">Calorie Tracker</p>
+        </div>
+      </div>
+      <button class="side-btn active" data-tab="today" onclick="switchTab('today')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 5v14M5 12h14"/></svg>
+        今日记录
+      </button>
+      <button class="side-btn" data-tab="history" onclick="switchTab('history')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+        按日查询
+      </button>
+      <button class="side-btn" data-tab="trend" onclick="switchTab('trend')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M3 3v18h18"/><path d="M7 14l4-4 3 3 6-6"/></svg>
+        体重与趋势
+      </button>
+      <button class="side-btn" data-tab="settings" onclick="switchTab('settings')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09c-.66 0-1.25.4-1.51 1z"/></svg>
+        目标与食物库
+      </button>
+    </aside>
+
+    <main class="main">
+      <div class="topbar">
+        <div class="brand">
+          <div class="brand-icon">🔥</div>
+          <div>
+            <h1>热量账本</h1>
+            <p id="topTodayDate">Calorie Tracker</p>
+          </div>
+        </div>
+        <button class="sync-pill" onclick="syncNow()">
+          <span id="syncDot" class="sync-dot"></span>
+          <span id="syncStatusText">点击刷新同步</span>
+        </button>
+      </div>
+
+      <!-- TAB 1: 今日记录 -->
+      <section id="page-today" class="page active">
+        <div class="card">
+          <div class="card-head" style="margin-bottom:6px;">
+            <div>
+              <div class="kpi-label">今日已摄入 / 目标热量</div>
+              <div style="display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;">
+                <span id="kpiTodayKcal" class="kpi-val text-orange">0</span>
+                <span id="kpiTargetText" style="font-size:13px;color:var(--muted);">/ 2000 kcal</span>
+              </div>
+            </div>
+            <div style="text-align:right;">
+              <span id="kpiRemainBadge" class="badge badge-green" style="font-size:12px;padding:4px 9px;">剩余 2000 kcal</span>
+              <div style="margin-top:6px;"><button class="btn btn-ghost" onclick="switchTab('settings')">调整目标</button></div>
+            </div>
+          </div>
+          <div class="progress-bar"><div id="barTodayKcal" class="progress-fill" style="width:0%"></div></div>
+          <div class="macro-grid">
+            <div class="macro-box"><div class="macro-name">蛋白质</div><div id="mProtein" class="macro-val text-blue">0g</div></div>
+            <div class="macro-box"><div class="macro-name">碳水化合物</div><div id="mCarb" class="macro-val text-amber">0g</div></div>
+            <div class="macro-box"><div class="macro-name">脂肪</div><div id="mFat" class="macro-val text-orange">0g</div></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <span class="card-title">选择食物记一笔（精确到份 / 克）</span>
+            <button class="btn btn-ghost" onclick="openCustomFoodModal()">+ 自定义食物</button>
+          </div>
+
+          <div class="meal-pills" id="mealPills">
+            <button class="pill active" data-meal="早餐" onclick="selectMeal('早餐')">早餐</button>
+            <button class="pill" data-meal="午餐" onclick="selectMeal('午餐')">午餐</button>
+            <button class="pill" data-meal="晚餐" onclick="selectMeal('晚餐')">晚餐</button>
+            <button class="pill" data-meal="加餐" onclick="selectMeal('加餐')">加餐/夜宵</button>
+          </div>
+
+          <input id="foodSearch" class="input" type="search" placeholder="搜200+食物（如：萨莉亚 / 海底捞 / 肯德基中薯 / 沙县鸡腿饭 / 霸王茶姬 / 麻辣烫 / 豆腐汤 / Döner）" oninput="renderFoodPicker()" />
+
+          <div id="catTabs" class="cat-tabs" style="margin-top:10px;"></div>
+          <div id="foodGrid" class="food-grid"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <span class="card-title">今日饮食明细</span>
+            <span id="todayCountLabel" class="card-sub">0 条</span>
+          </div>
+          <div id="todayLogList" class="log-list"></div>
+        </div>
+      </section>
+
+      <!-- TAB 2: 按日查询 -->
+      <section id="page-history" class="page">
+        <div class="day-bar">
+          <button class="btn btn-ghost" onclick="shiftViewDay(-1)">‹ 前一天</button>
+          <span id="histDateLabel" class="day-label">2027年1月1日</span>
+          <button class="btn btn-ghost" onclick="shiftViewDay(1)">后一天 ›</button>
+        </div>
+
+        <div class="grid-3" style="margin-bottom:14px;">
+          <div class="card" style="margin-bottom:0;">
+            <div class="kpi-label">当日总摄入</div>
+            <div id="histTotalKcal" class="kpi-val text-orange">0 kcal</div>
+            <div id="histStatus" class="kpi-sub">目标 2000 kcal</div>
+          </div>
+          <div class="card" style="margin-bottom:0;">
+            <div class="kpi-label">三大营养素</div>
+            <div id="histMacros" style="font-size:14px;font-weight:700;margin-top:6px;">蛋白 0g · 碳水 0g · 脂肪 0g</div>
+            <div class="kpi-sub">按克/份精确汇总</div>
+          </div>
+          <div class="card" style="margin-bottom:0;">
+            <div class="kpi-label">当日体重</div>
+            <div id="histWeight" class="kpi-val text-blue">-</div>
+            <div class="kpi-sub">可在趋势页记录</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <span class="card-title">当日全部饮食记录</span>
+            <span id="histCount" class="card-sub">0 条</span>
+          </div>
+          <div id="histLogList" class="log-list"></div>
+        </div>
+      </section>
+
+      <!-- TAB 3: 体重与趋势 -->
+      <section id="page-trend" class="page">
+        <div class="card">
+          <div class="card-head">
+            <span class="card-title">记录今日体重</span>
+            <span id="weightTodayTag" class="card-sub"></span>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center;">
+            <input id="weightInput" class="input" type="number" step="0.1" placeholder="输入今日体重（kg），例如：68.5" />
+            <button class="btn btn-primary" style="width:auto;white-space:nowrap;" onclick="saveTodayWeight()">保存体重</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <span class="card-title">近 7 天热量摄入趋势</span>
+            <span id="avg7Label" class="card-sub">日均 0 kcal</span>
+          </div>
+          <div id="calChart" class="chart-box"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <span class="card-title">体重变化曲线（kg）</span>
+            <span class="card-sub">自动按日期绘制</span>
+          </div>
+          <div id="weightChart" class="chart-box"></div>
+        </div>
+      </section>
+
+      <!-- TAB 4: 目标、食物库与同步 -->
+      <section id="page-settings" class="page">
+        <div class="card">
+          <div class="card-head">
+            <span class="card-title">每日热量目标设置</span>
+            <span id="curTargetBadge" class="badge badge-orange">2000 kcal</span>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center;margin-bottom:12px;">
+            <input id="manualTargetInput" class="input" type="number" step="50" placeholder="直接输入每日目标（kcal）" />
+            <button class="btn btn-primary" style="width:auto;white-space:nowrap;" onclick="saveManualTarget()">保存目标</button>
+          </div>
+          <details>
+            <summary class="card-sub" style="cursor:pointer;user-select:none;">展开科学计算器（按身高/体重/年龄自动算减脂或维持热量）</summary>
+            <div class="grid-2" style="margin-top:10px;">
+              <div class="field"><label>性别</label><select id="calcSex"><option value="m">男</option><option value="f">女</option></select></div>
+              <div class="field"><label>年龄</label><input id="calcAge" class="input" type="number" value="22" /></div>
+              <div class="field"><label>身高 (cm)</label><input id="calcHeight" class="input" type="number" value="175" /></div>
+              <div class="field"><label>体重 (kg)</label><input id="calcWeight" class="input" type="number" step="0.1" value="70" /></div>
+              <div class="field">
+                <label>日常活动量</label>
+                <select id="calcAct">
+                  <option value="1.2">久坐少动（学生/办公）</option>
+                  <option value="1.375" selected>轻度活动（每周运动 1–3 次）</option>
+                  <option value="1.55">中度活动（每周运动 3–5 次）</option>
+                  <option value="1.725">高强度训练（每天运动）</option>
+                </select>
+              </div>
+              <div class="field">
+                <label>目标模式</label>
+                <select id="calcGoal">
+                  <option value="-400">稳健减脂（每日缺口 400 kcal）</option>
+                  <option value="0" selected>保持体重（TDEE 维持）</option>
+                  <option value="300">干净增肌（每日盈余 300 kcal）</option>
+                </select>
+              </div>
+            </div>
+            <button class="btn btn-ghost" style="border-color:var(--orange);color:var(--orange);" onclick="calcAndApplyTarget()">计算并设为每日目标</button>
+          </details>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <span class="card-title">我的自定义食物库</span>
+            <button class="btn btn-ghost" onclick="openCustomFoodModal()">+ 新增食物</button>
+          </div>
+          <div id="customFoodList" class="log-list"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <span class="card-title">手机 + 电脑自动云同步</span>
+            <span id="cloudBadge" class="badge badge-amber">同步中</span>
+          </div>
+          <p class="card-sub" style="margin-bottom:10px;">已免登录直连你的专属云端数据库，手机和电脑打开即自动同步，零账号密码。</p>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;">
+            <button class="btn btn-primary" style="width:auto;padding:9px 18px;" onclick="syncNow()">立即刷新同步</button>
+            <button class="btn btn-ghost" onclick="exportCSV()">导出饮食记录 CSV</button>
+            <button class="btn btn-ghost" onclick="exportJSON()">导出 JSON 备份</button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <nav class="bottom-nav">
+    <button class="nav-btn active" data-tab="today" onclick="switchTab('today')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 5v14M5 12h14"/></svg>
+      <span>今日</span>
+    </button>
+    <button class="nav-btn" data-tab="history" onclick="switchTab('history')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+      <span>按日</span>
+    </button>
+    <button class="nav-btn" data-tab="trend" onclick="switchTab('trend')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M3 3v18h18"/><path d="M7 14l4-4 3 3 6-6"/></svg>
+      <span>趋势</span>
+    </button>
+    <button class="nav-btn" data-tab="settings" onclick="switchTab('settings')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09c-.66 0-1.25.4-1.51 1z"/></svg>
+      <span>设置</span>
+    </button>
+  </nav>
+
+  <!-- Modal: 精确计量并记录食物 -->
+  <div id="portionModal" class="modal-mask" onclick="if(event.target===this)closeModals()">
+    <div class="modal">
+      <h3 id="pmTitle">食物名称</h3>
+      <div id="pmRef" class="card-sub" style="margin-bottom:12px;"></div>
+
+      <div class="mode-switch">
+        <button id="modeServingBtn" class="pill active" onclick="setPortionMode('serving')">按份计量</button>
+        <button id="modeGramBtn" class="pill" onclick="setPortionMode('gram')">按克/毫升精确算</button>
+      </div>
+
+      <div id="pmServingBox" class="field">
+        <label id="pmServingLabel">份数</label>
+        <input id="pmServingVal" class="input" type="number" step="0.1" value="1" oninput="updatePortionPreview()" />
+        <div class="quick-qty">
+          <button class="chip" onclick="setQuickServing(0.5)">0.5 份</button>
+          <button class="chip" onclick="setQuickServing(1)">1 份</button>
+          <button class="chip" onclick="setQuickServing(1.5)">1.5 份</button>
+          <button class="chip" onclick="setQuickServing(2)">2 份</button>
+        </div>
+      </div>
+
+      <div id="pmGramBox" class="field" style="display:none;">
+        <label>精确重量（克 g / 毫升 ml）</label>
+        <input id="pmGramVal" class="input" type="number" step="10" value="100" oninput="updatePortionPreview()" />
+        <div class="quick-qty">
+          <button class="chip" onclick="setQuickGram(50)">50g</button>
+          <button class="chip" onclick="setQuickGram(100)">100g</button>
+          <button class="chip" onclick="setQuickGram(150)">150g</button>
+          <button class="chip" onclick="setQuickGram(200)">200g</button>
+          <button class="chip" onclick="setQuickGram(300)">300g</button>
+          <button class="chip" onclick="setQuickGram(500)">500g</button>
+        </div>
+      </div>
+
+      <div style="background:var(--surface);border-radius:11px;padding:11px 13px;margin:10px 0;">
+        <div style="display:flex;justify-content:space-between;align-items:baseline;">
+          <span style="font-size:12px;color:var(--muted);">本次精确热量</span>
+          <span id="pmCalcKcal" style="font-size:22px;font-weight:800;color:var(--orange);">0 kcal</span>
+        </div>
+        <div id="pmCalcMacros" style="font-size:12px;color:var(--muted);margin-top:4px;">约 0g · 蛋白 0g · 碳水 0g · 脂肪 0g</div>
+      </div>
+
+      <div class="field">
+        <label>备注（选填）</label>
+        <input id="pmNote" class="input" type="text" placeholder="例如：少油 / 去皮 / 半糖" />
+      </div>
+
+      <div class="modal-actions">
+        <button class="btn btn-ghost" style="flex:1;" onclick="closeModals()">取消</button>
+        <button class="btn btn-primary" style="flex:1;" onclick="confirmAddFoodLog()">确认记录</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: 新增自定义食物 -->
+  <div id="customFoodModal" class="modal-mask" onclick="if(event.target===this)closeModals()">
+    <div class="modal">
+      <h3>添加自定义食物（永久同步）</h3>
+      <div class="field"><label>食物名称</label><input id="cfName" class="input" type="text" placeholder="例如：学校二楼黄焖排骨饭" /></div>
+      <div class="grid-2">
+        <div class="field"><label>标准份描述</label><input id="cfUnit" class="input" type="text" value="1份" placeholder="例如：1碗 / 1份 / 1杯" /></div>
+        <div class="field"><label>每份重量 (g/ml)</label><input id="cfGram" class="input" type="number" value="300" /></div>
+      </div>
+      <div class="field"><label>每份总热量 (kcal)</label><input id="cfKcal" class="input" type="number" placeholder="例如：520" /></div>
+      <div class="grid-3">
+        <div class="field"><label>蛋白 (g/份)</label><input id="cfP" class="input" type="number" step="0.1" value="0" /></div>
+        <div class="field"><label>碳水 (g/份)</label><input id="cfC" class="input" type="number" step="0.1" value="0" /></div>
+        <div class="field"><label>脂肪 (g/份)</label><input id="cfF" class="input" type="number" step="0.1" value="0" /></div>
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-ghost" style="flex:1;" onclick="closeModals()">取消</button>
+        <button class="btn btn-primary" style="flex:1;" onclick="saveCustomFood()">保存食物</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'jax_calorie_state_v1';
+    const DEFAULT_SB_URL = 'https://iwilqoznqoixqkbdxxwu.supabase.co';
+    const DEFAULT_SB_KEY = 'sb_publishable_PegtSUEdyrJ2vmclL2NEMg_jWChPGdb';
+    const SYNC_KEY = 'jax_cal_9d3a7f1c5e2b';
+    const EPOCH_ISO = '1970-01-01T00:00:00.000Z';
+
+    // 严谨标准食物库：[名称, 分类, 标准份描述, 每份克数g/ml, 每份热量kcal, 蛋白g, 碳水g, 脂肪g]
+    // 参考《中国食物成分表》及肯德基/麦当劳中国官方营养成分表
+    const BUILTIN_FOODS_RAW = [
+      // === 沙县小吃 / 麻辣烫 / 国民快餐 ===
+      ['沙县鸡腿饭（标准份）', '沙县/麻辣烫/快餐', '1份', 550, 820, 34, 96, 32],
+      ['沙县鸭腿饭', '沙县/麻辣烫/快餐', '1份', 550, 860, 32, 95, 38],
+      ['沙县卤肉饭', '沙县/麻辣烫/快餐', '1份', 480, 760, 24, 92, 32],
+      ['沙县拌面（花生酱）', '沙县/麻辣烫/快餐', '1碗', 280, 560, 14, 78, 21],
+      ['沙县蒸饺（柳叶蒸饺）', '沙县/麻辣烫/快餐', '1笼(8个)', 200, 440, 16, 58, 16],
+      ['沙县扁肉 / 馄饨', '沙县/麻辣烫/快餐', '1碗(约12个)', 350, 340, 15, 42, 12],
+      ['沙县乌鸡炖罐 / 排骨炖罐', '沙县/麻辣烫/快餐', '1罐', 320, 195, 18, 4, 12],
+      ['沙县炒米粉', '沙县/麻辣烫/快餐', '1盘', 380, 610, 14, 92, 20],
+      ['沙县炒面', '沙县/麻辣烫/快餐', '1盘', 380, 640, 16, 86, 25],
+      ['麻辣烫（清汤/素菜为主）', '沙县/麻辣烫/快餐', '1碗', 550, 460, 20, 54, 18],
+      ['麻辣烫（正常骨汤荤素搭配）', '沙县/麻辣烫/快餐', '1碗', 650, 680, 30, 68, 31],
+      ['麻辣烫（重油麻酱/红油+面大碗）', '沙县/麻辣烫/快餐', '1大碗', 750, 980, 34, 96, 50],
+      ['麻辣香锅（1人份荤素）', '沙县/麻辣烫/快餐', '1份', 450, 790, 32, 35, 58],
+      ['黄焖鸡米饭（小份含饭）', '沙县/麻辣烫/快餐', '1份', 600, 840, 38, 95, 33],
+      ['隆江猪脚饭', '沙县/麻辣烫/快餐', '1份', 550, 920, 34, 94, 45],
+      ['兰州牛肉拉面', '沙县/麻辣烫/快餐', '1碗', 600, 590, 22, 92, 14],
+      ['重庆小面', '沙县/麻辣烫/快餐', '1碗', 450, 560, 14, 76, 22],
+      ['螺蛳粉（标准1碗）', '沙县/麻辣烫/快餐', '1碗', 550, 690, 16, 98, 26],
+      ['酸辣粉', '沙县/麻辣烫/快餐', '1碗', 450, 510, 8, 82, 17],
+      ['过桥米线 / 桂林米粉', '沙县/麻辣烫/快餐', '1碗', 550, 540, 18, 84, 14],
+      ['炸酱面', '沙县/麻辣烫/快餐', '1碗', 420, 650, 20, 88, 24],
+      ['蛋炒饭', '沙县/麻辣烫/快餐', '1份', 350, 620, 15, 86, 24],
+      ['扬州炒饭', '沙县/麻辣烫/快餐', '1份', 380, 680, 19, 90, 27],
+      ['番茄鸡蛋盖浇饭', '沙县/麻辣烫/快餐', '1份', 500, 660, 20, 96, 21],
+      ['青椒肉丝盖浇饭', '沙县/麻辣烫/快餐', '1份', 500, 740, 26, 94, 28],
+      ['腊味煲仔饭', '沙县/麻辣烫/快餐', '1份', 480, 830, 24, 102, 35],
+      ['肉夹馍（腊汁肉）', '沙县/麻辣烫/快餐', '1个', 180, 440, 17, 46, 21],
+      ['凉皮（麻酱/红油）', '沙县/麻辣烫/快餐', '1碗', 350, 430, 10, 68, 13],
+      ['水饺（猪肉白菜）', '沙县/麻辣烫/快餐', '15个', 300, 630, 24, 72, 27],
+
+      // === 萨莉亚 Saizeriya ===
+      ['萨莉亚 肉酱意面', '萨莉亚/海底捞', '1盘', 330, 565, 22, 74, 19],
+      ['萨莉亚 米兰风肉酱焗饭', '萨莉亚/海底捞', '1份', 320, 540, 19, 68, 21],
+      ['萨莉亚 蒜香蜗牛', '萨莉亚/海底捞', '1份(6只)', 110, 295, 11, 6, 25],
+      ['萨莉亚 香烤鸡翅', '萨莉亚/海底捞', '1份(4只)', 130, 310, 24, 5, 21],
+      ['萨莉亚 玛格丽特披萨', '萨莉亚/海底捞', '1整个', 280, 680, 26, 86, 25],
+      ['萨莉亚 培根菠萝披萨', '萨莉亚/海底捞', '1整个', 300, 730, 28, 92, 27],
+      ['萨莉亚 芝士培根土豆泥', '萨莉亚/海底捞', '1份', 160, 245, 7, 24, 13],
+      ['萨莉亚 黑椒牛排 / 烤猪肋排', '萨莉亚/海底捞', '1份', 220, 460, 34, 14, 29],
+      ['萨莉亚 奶油蘑菇汤 / 玉米浓汤', '萨莉亚/海底捞', '1碗', 200, 145, 4, 18, 6.5],
+      ['萨莉亚 佛卡夏烤面包', '萨莉亚/海底捞', '1份', 90, 245, 7, 42, 5.5],
+      ['萨莉亚 蒜香烤面包', '萨莉亚/海底捞', '1份', 100, 310, 7.5, 43, 12],
+      ['萨莉亚 凯撒沙拉', '萨莉亚/海底捞', '1份', 180, 215, 10, 11, 14],
+      ['萨莉亚 提拉米苏', '萨莉亚/海底捞', '1块', 75, 235, 4, 23, 14],
+      ['萨莉亚 畅饮含糖汽水/果汁', '萨莉亚/海底捞', '1杯(300ml)', 300, 130, 0, 32, 0],
+
+      // === 海底捞 / 火锅精确拆解 ===
+      ['海底捞 番茄锅底（1人挂油喝汤）', '萨莉亚/海底捞', '1人份', 250, 140, 2, 12, 9],
+      ['海底捞 牛油麻辣锅底（1人吸油）', '萨莉亚/海底捞', '1人份', 150, 320, 2, 4, 33],
+      ['海底捞 三鲜/菌汤锅底（1人份）', '萨莉亚/海底捞', '1人份', 250, 90, 3, 6, 6],
+      ['海底捞 蘸料（香油蒜泥碟）', '萨莉亚/海底捞', '1碗', 60, 310, 1, 3, 33],
+      ['海底捞 蘸料（麻酱腐乳碟）', '萨莉亚/海底捞', '1碗', 70, 295, 9, 12, 23],
+      ['海底捞 蘸料（海鲜酱油小米辣碟）', '萨莉亚/海底捞', '1碗', 50, 45, 3, 6, 1],
+      ['海底捞 招牌虾滑', '萨莉亚/海底捞', '半份', 80, 95, 14, 6, 1.5],
+      ['海底捞 捞派肥牛', '萨莉亚/海底捞', '半份', 100, 290, 17, 0, 24],
+      ['海底捞 捞派滑牛肉', '萨莉亚/海底捞', '半份', 100, 135, 21, 3, 4],
+      ['海底捞 捞派毛肚 / 千层肚', '萨莉亚/海底捞', '半份', 100, 75, 14, 1, 1.6],
+      ['海底捞 巴沙鱼片 / 脆皖鱼片', '萨莉亚/海底捞', '半份', 100, 95, 16, 1, 3],
+      ['海底捞 鲜鸭血', '萨莉亚/海底捞', '半份', 120, 65, 14, 0.5, 0.5],
+      ['海底捞 午餐肉', '萨莉亚/海底捞', '半份(4片)', 80, 195, 9, 6, 15],
+      ['海底捞 响铃卷（油炸吸汤）', '萨莉亚/海底捞', '半份(4根)', 45, 245, 12, 6, 19],
+      ['海底捞 冻豆腐 / 鲜豆腐', '萨莉亚/海底捞', '半份', 100, 85, 8.5, 3.5, 4],
+      ['海底捞 宽粉 / 红薯粉', '萨莉亚/海底捞', '半份(熟)', 120, 155, 0.5, 38, 0.2],
+      ['海底捞 捞面', '萨莉亚/海底捞', '1份', 150, 230, 7, 46, 1.5],
+      ['海底捞 红糖糍粑', '萨莉亚/海底捞', '半份(3根)', 90, 280, 3.5, 46, 9],
+      ['海底捞 绿叶菜/娃娃菜/金针菇', '萨莉亚/海底捞', '1份', 100, 22, 1.8, 3.5, 0.2],
+
+      // === 肯德基 / 麦当劳 / 汉堡王 / 塔斯汀 / 赛百味 / 披萨 ===
+      ['肯德基 KFC 小薯', '肯德基/麦当劳', '1份(小)', 75, 225, 3, 29, 11],
+      ['肯德基 KFC 中薯', '肯德基/麦当劳', '1份(中)', 110, 330, 4.5, 42, 16],
+      ['肯德基 KFC 大薯', '肯德基/麦当劳', '1份(大)', 145, 435, 6, 56, 21],
+      ['肯德基 香辣鸡腿堡', '肯德基/麦当劳', '1个', 195, 535, 24, 46, 28],
+      ['肯德基 劲脆鸡腿堡', '肯德基/麦当劳', '1个', 195, 520, 23, 47, 26],
+      ['肯德基 新奥尔良烤鸡腿堡', '肯德基/麦当劳', '1个', 185, 440, 25, 42, 19],
+      ['肯德基 老北京鸡肉卷', '肯德基/麦当劳', '1个', 185, 460, 20, 48, 21],
+      ['肯德基 吮指原味鸡', '肯德基/麦当劳', '1块', 120, 310, 24, 11, 19],
+      ['肯德基 香辣鸡翅', '肯德基/麦当劳', '1对(2块)', 90, 285, 16, 13, 19],
+      ['肯德基 新奥尔良烤翅', '肯德基/麦当劳', '1对(2块)', 90, 195, 17, 6, 11],
+      ['肯德基 黄金鸡块', '肯德基/麦当劳', '5块', 95, 265, 14, 16, 16],
+      ['肯德基 劲爆鸡米花（小）', '肯德基/麦当劳', '1份(小)', 85, 280, 13, 20, 16],
+      ['肯德基 葡式蛋挞', '肯德基/麦当劳', '1只', 60, 215, 4, 21, 13],
+      ['肯德基 醇香土豆泥', '肯德基/麦当劳', '1份', 110, 95, 2.5, 15, 2.8],
+      ['肯德基 香甜粟米棒', '肯德基/麦当劳', '1根', 130, 145, 4.5, 28, 2],
+      ['肯德基 九珍果汁', '肯德基/麦当劳', '1杯(350ml)', 350, 155, 0.5, 38, 0],
+      ['麦当劳 小薯', '肯德基/麦当劳', '1份(小)', 75, 230, 3, 29, 11],
+      ['麦当劳 中薯', '肯德基/麦当劳', '1份(中)', 110, 340, 4.5, 43, 16],
+      ['麦当劳 大薯', '肯德基/麦当劳', '1份(大)', 150, 465, 6, 59, 22],
+      ['麦当劳 巨无霸汉堡', '肯德基/麦当劳', '1个', 215, 550, 26, 45, 29],
+      ['麦当劳 麦辣鸡腿汉堡', '肯德基/麦当劳', '1个', 190, 515, 23, 45, 27],
+      ['麦当劳 板烧鸡腿堡', '肯德基/麦当劳', '1个', 180, 415, 25, 39, 18],
+      ['麦当劳 双层吉士汉堡', '肯德基/麦当劳', '1个', 165, 445, 25, 34, 23],
+      ['麦当劳 麦乐鸡', '肯德基/麦当劳', '5块', 90, 235, 14, 15, 13],
+      ['麦当劳 麦辣鸡翅', '肯德基/麦当劳', '1对(2块)', 88, 275, 15, 13, 18],
+      ['麦当劳 麦旋风（奥利奥）', '肯德基/麦当劳', '1杯', 175, 345, 7, 54, 11],
+      ['麦当劳 圆筒冰淇淋', '肯德基/麦当劳', '1个', 90, 155, 3.5, 25, 4.5],
+      ['汉堡王 皇堡 (Whopper)', '肯德基/麦当劳', '1个', 270, 670, 28, 49, 40],
+      ['汉堡王 双层皇堡 / 狠霸王牛堡', '肯德基/麦当劳', '1个', 340, 890, 44, 50, 56],
+      ['汉堡王 霸王鸡条', '肯德基/麦当劳', '1份', 100, 290, 14, 21, 17],
+      ['塔斯汀 香辣鸡腿中国汉堡', '肯德基/麦当劳', '1个', 210, 520, 23, 52, 24],
+      ['塔斯汀 藤椒鸡腿中国汉堡', '肯德基/麦当劳', '1个', 210, 505, 22, 51, 23],
+      ['赛百味 6寸烤鸡胸/火鸡潜艇堡(少酱)', '肯德基/麦当劳', '1个(6寸)', 230, 330, 24, 44, 6],
+      ['赛百味 6寸金枪鱼/照烧鸡潜艇堡', '肯德基/麦当劳', '1个(6寸)', 250, 450, 22, 48, 18],
+      ['必胜客 超级至尊披萨（铁盘1片）', '肯德基/麦当劳', '1片', 120, 315, 13, 35, 13],
+      ['达美乐 金沙咸蛋黄嫩鸡披萨（9寸1片）', '肯德基/麦当劳', '1片', 115, 305, 13, 33, 13],
+      ['炸鸡排（街边大鸡排）', '肯德基/麦当劳', '1整块', 220, 580, 36, 34, 33],
+
+      // === 中式家常菜与汤 ===
+      ['豆腐汤 / 青菜豆腐汤', '中式家常/汤', '1碗', 300, 95, 7.5, 5, 5],
+      ['紫菜蛋花汤', '中式家常/汤', '1碗', 300, 85, 6, 4.5, 4.5],
+      ['番茄蛋花汤', '中式家常/汤', '1碗', 300, 105, 5.5, 8, 5.5],
+      ['酸辣汤', '中式家常/汤', '1碗', 300, 135, 7, 13, 6],
+      ['排骨玉米汤', '中式家常/汤', '1碗', 350, 235, 14, 15, 13],
+      ['鲫鱼豆腐汤', '中式家常/汤', '1碗', 350, 195, 18, 4, 12],
+      ['番茄炒鸡蛋（家常/食堂）', '中式家常/汤', '1份', 200, 240, 11, 13, 16],
+      ['青椒炒肉丝', '中式家常/汤', '1份', 200, 310, 18, 9, 22],
+      ['鱼香肉丝', '中式家常/汤', '1份', 200, 340, 16, 18, 22],
+      ['宫保鸡丁', '中式家常/汤', '1份', 200, 330, 20, 14, 21],
+      ['麻婆豆腐', '中式家常/汤', '1份', 220, 285, 15, 11, 20],
+      ['红烧肉', '中式家常/汤', '1份(约5块)', 150, 520, 18, 12, 44],
+      ['糖醋排骨', '中式家常/汤', '1份', 180, 445, 22, 22, 30],
+      ['回锅肉', '中式家常/汤', '1份', 180, 490, 18, 8, 42],
+      ['水煮牛肉 / 酸菜鱼', '中式家常/汤', '1份(仅菜)', 250, 380, 28, 8, 26],
+      ['蒜蓉西兰花 / 清炒时蔬', '中式家常/汤', '1份', 200, 125, 5, 10, 7.5],
+      ['地三鲜（过油）', '中式家常/汤', '1份', 220, 385, 4.5, 28, 28],
+      ['拍黄瓜 / 凉拌木耳', '中式家常/汤', '1份', 180, 75, 2, 7, 4.5],
+      ['干煸四季豆', '中式家常/汤', '1份', 180, 260, 5, 14, 21],
+      ['可乐鸡翅', '中式家常/汤', '3个', 150, 325, 22, 16, 19],
+      ['卤鸡腿（去皮/不去皮平均）', '中式家常/汤', '1只', 130, 235, 24, 3, 14],
+      ['白切鸡 / 盐焗鸡', '中式家常/汤', '1份', 150, 265, 28, 2, 16],
+      ['烤鸭（带饼酱约4卷）', '中式家常/汤', '1人份', 220, 590, 26, 36, 38],
+
+      // === 印度菜 / 西餐 / 日韩 ===
+      ['印度黄油鸡 (Butter Chicken)', '印度/西餐/日韩', '1份(不含饼)', 280, 470, 28, 16, 33],
+      ['印度咖喱鸡 (Tikka Masala)', '印度/西餐/日韩', '1份(不含饭)', 280, 420, 30, 18, 25],
+      ['印度咖喱羊肉 (Lamb Curry)', '印度/西餐/日韩', '1份', 280, 495, 29, 14, 36],
+      ['印度鹰嘴豆咖喱 (Chana Masala)', '印度/西餐/日韩', '1份', 260, 310, 12, 42, 11],
+      ['印度蒜香烤饼 (Garlic Naan)', '印度/西餐/日韩', '1张', 100, 295, 8, 46, 9],
+      ['印度飞饼 / 拉饼 (Paratha)', '印度/西餐/日韩', '1张', 95, 315, 6.5, 42, 13],
+      ['印度香米炒饭 (Chicken Biryani)', '印度/西餐/日韩', '1份', 380, 610, 26, 78, 21],
+      ['印度炸三角饺 (Samosa)', '印度/西餐/日韩', '1个', 85, 245, 5, 27, 13],
+      ['印度芒果酸奶饮 (Mango Lassi)', '印度/西餐/日韩', '1杯(300ml)', 300, 240, 6, 42, 5],
+      ['西餐牛排（西冷/菲力 熟重）', '印度/西餐/日韩', '1块(200g)', 200, 410, 48, 0, 23],
+      ['意式番茄肉酱面 (Bolognese)', '印度/西餐/日韩', '1盘', 360, 560, 24, 72, 19],
+      ['奶油培根意面 (Carbonara)', '印度/西餐/日韩', '1盘', 350, 690, 23, 68, 36],
+      ['凯撒鸡肉沙拉（含酱）', '印度/西餐/日韩', '1份', 280, 360, 24, 16, 22],
+      ['火腿鸡蛋三明治', '印度/西餐/日韩', '1份', 180, 360, 16, 38, 16],
+      ['日式猪排饭 (Katsudon)', '印度/西餐/日韩', '1碗', 480, 810, 32, 95, 33],
+      ['日式肥牛饭（吉野家中碗）', '印度/西餐/日韩', '1碗', 420, 680, 25, 86, 26],
+      ['日式豚骨拉面', '印度/西餐/日韩', '1碗', 580, 740, 28, 86, 31],
+      ['三文鱼刺身', '印度/西餐/日韩', '1份(5片)', 100, 185, 20, 0, 11],
+      ['寿司拼盘（8粒常规）', '印度/西餐/日韩', '8粒', 260, 410, 14, 72, 7],
+      ['韩式石锅拌饭', '印度/西餐/日韩', '1碗', 480, 650, 22, 94, 20],
+      ['韩式炸鸡（甜辣/蜂蜜黄油）', '印度/西餐/日韩', '4块', 220, 580, 32, 36, 34],
+      ['越南牛肉河粉 (Pho)', '印度/西餐/日韩', '1碗', 580, 480, 26, 72, 10],
+      ['冬阴功汤', '印度/西餐/日韩', '1碗', 350, 170, 12, 12, 8],
+      ['德国烤猪肘 (Schweinshaxe)', '印度/西餐/日韩', '1人份', 350, 820, 62, 2, 62],
+      ['德国咖喱香肠配薯条 (Currywurst)', '印度/西餐/日韩', '1份', 380, 780, 22, 64, 48],
+      ['德国土耳其烤肉卷 (Döner Kebab)', '印度/西餐/日韩', '1整个', 380, 680, 34, 62, 32],
+      ['德国扭结面包 (Brezel)', '印度/西餐/日韩', '1个', 85, 240, 7.5, 47, 2.5],
+      ['德国炸猪排 (Wiener Schnitzel)', '印度/西餐/日韩', '1块', 220, 560, 38, 28, 32],
+
+      // === 主食与早点 ===
+      ['白米饭（小碗）', '主食/早点', '1小碗', 150, 174, 3.9, 39, 0.4],
+      ['白米饭（标准中碗）', '主食/早点', '1中碗', 200, 232, 5.2, 52, 0.6],
+      ['白米饭（大碗）', '主食/早点', '1大碗', 300, 348, 7.8, 78, 0.9],
+      ['白馒头', '主食/早点', '1个', 100, 223, 7, 47, 1.1],
+      ['肉包子', '主食/早点', '1个', 100, 230, 8.5, 30, 8.5],
+      ['素菜包 / 豆沙包', '主食/早点', '1个', 90, 185, 5.5, 34, 3],
+      ['小笼包（鲜肉）', '主食/早点', '1笼(6个)', 180, 410, 16, 46, 18],
+      ['油条', '主食/早点', '1根', 75, 290, 5.2, 38, 13],
+      ['无糖豆浆', '主食/早点', '1杯(300ml)', 300, 95, 9, 4, 4.8],
+      ['甜豆浆', '主食/早点', '1杯(300ml)', 300, 145, 7.5, 19, 4.2],
+      ['煎饼果子（加蛋+薄脆）', '主食/早点', '1套', 260, 540, 15, 68, 23],
+      ['手抓饼（加蛋+肠）', '主食/早点', '1个', 220, 560, 14, 56, 31],
+      ['鸡蛋灌饼（加生菜）', '主食/早点', '1个', 200, 450, 14, 52, 20],
+      ['水煮鸡蛋 / 茶叶蛋', '主食/早点', '1个(去壳)', 55, 78, 7, 0.6, 5.2],
+      ['煎荷包蛋', '主食/早点', '1个', 60, 125, 7, 0.8, 10],
+      ['白粥 / 小米粥', '主食/早点', '1碗', 300, 138, 3.3, 30, 0.6],
+      ['皮蛋瘦肉粥', '主食/早点', '1碗', 350, 215, 11, 32, 4.5],
+      ['烤红薯 / 蒸紫薯', '主食/早点', '1个(中)', 200, 180, 3, 41, 0.4],
+      ['煮玉米', '主食/早点', '1根(可食)', 180, 190, 6, 38, 2],
+      ['纯燕麦片（干重）', '主食/早点', '1份(50g)', 50, 188, 7, 33, 3.3],
+      ['全麦面包 / 吐司', '主食/早点', '2片', 80, 205, 8, 37, 2.8],
+
+      // === 水果 / 饮品 / 零食 ===
+      ['苹果', '水果/饮品/零食', '1个(中)', 200, 106, 0.5, 27, 0.4],
+      ['香蕉', '水果/饮品/零食', '1根(去皮)', 120, 108, 1.3, 27, 0.4],
+      ['橙子 / 橘子', '水果/饮品/零食', '1个', 180, 85, 1.6, 21, 0.2],
+      ['西瓜（去皮果肉）', '水果/饮品/零食', '1份(300g)', 300, 93, 1.8, 22, 0.3],
+      ['葡萄 / 草莓', '水果/饮品/零食', '1份(150g)', 150, 65, 0.9, 16, 0.3],
+      ['矿泉水 / 乌龙茶 / 冰美式(无糖)', '水果/饮品/零食', '1杯(400ml)', 400, 5, 0, 1, 0],
+      ['无糖可乐 / 零度雪碧', '水果/饮品/零食', '1瓶(500ml)', 500, 0, 0, 0, 0],
+      ['可口可乐 / 雪碧（听装）', '水果/饮品/零食', '1听(330ml)', 330, 142, 0, 35, 0],
+      ['可口可乐 / 雪碧（瓶装）', '水果/饮品/零食', '1瓶(500ml)', 500, 215, 0, 53, 0],
+      ['霸王茶姬 伯牙绝弦（中杯不另加糖）', '奶茶/咖啡/便利店', '1杯(470ml)', 470, 165, 5, 16, 8.5],
+      ['霸王茶姬 伯牙绝弦（中杯标准糖）', '奶茶/咖啡/便利店', '1杯(470ml)', 470, 245, 5, 36, 8.5],
+      ['喜茶 多肉葡萄（少甜无奶盖）', '奶茶/咖啡/便利店', '1杯(500ml)', 500, 210, 1, 50, 0.5],
+      ['喜茶 烤黑糖波波牛乳（少糖）', '奶茶/咖啡/便利店', '1杯(500ml)', 500, 390, 9, 58, 13],
+      ['瑞幸 生椰拿铁（不另外加糖）', '奶茶/咖啡/便利店', '1杯(450ml)', 450, 235, 4, 24, 14],
+      ['瑞幸 橙C美式（无糖）', '奶茶/咖啡/便利店', '1杯(450ml)', 450, 115, 1, 27, 0],
+      ['星巴克 拿铁（大杯全脂无糖）', '奶茶/咖啡/便利店', '1杯(473ml)', 473, 190, 12, 18, 7],
+      ['星巴克 焦糖玛奇朵（大杯标准糖）', '奶茶/咖啡/便利店', '1杯(473ml)', 473, 250, 10, 34, 7],
+      ['蜜雪冰城 冰鲜柠檬水', '奶茶/咖啡/便利店', '1杯(500ml)', 500, 135, 0, 33, 0],
+      ['蜜雪冰城 满杯百香果（半糖）', '奶茶/咖啡/便利店', '1杯(500ml)', 500, 195, 1, 47, 0],
+      ['蜜雪冰城 摩天脆脆冰淇淋', '奶茶/咖啡/便利店', '1个', 110, 210, 4, 33, 7],
+      ['珍珠奶茶（中杯全糖）', '奶茶/咖啡/便利店', '1杯(500ml)', 500, 440, 5, 72, 14],
+      ['珍珠奶茶（中杯三分糖）', '奶茶/咖啡/便利店', '1杯(500ml)', 500, 310, 5, 44, 13],
+      ['便利店 饭团（全家/罗森/7-11）', '奶茶/咖啡/便利店', '1个', 110, 215, 5.5, 38, 4],
+      ['便利店 关东煮（5串荤素均衡）', '奶茶/咖啡/便利店', '1份(5串)', 280, 235, 14, 24, 9],
+      ['便利店 台湾脆皮烤肠', '奶茶/咖啡/便利店', '1根', 65, 195, 8, 5, 16],
+      ['便利店 便当（照烧鸡排/牛柳饭）', '奶茶/咖啡/便利店', '1盒', 420, 690, 28, 92, 22],
+      ['卤瘦牛肉 / 牛腱子', '水果/饮品/零食', '1份(100g)', 100, 165, 28, 2, 4.5],
+      ['白灼基围虾 / 虾仁（去壳）', '水果/饮品/零食', '1份(100g)', 100, 93, 20, 1, 0.8],
+      ['乳清蛋白粉（1勺）', '水果/饮品/零食', '1勺(30g)', 30, 120, 24, 2.5, 1.5],
+      ['无糖希腊酸奶', '水果/饮品/零食', '1份(100g)', 100, 65, 9.5, 4, 1],
+      ['碱水面包球 / 贝果 (Bagel)', '主食/早点', '1个', 100, 265, 9.5, 52, 1.8],
+      ['纯牛奶（全脂）', '水果/饮品/零食', '1盒(250ml)', 250, 160, 8, 12, 9],
+      ['脱脂牛奶', '水果/饮品/零食', '1盒(250ml)', 250, 88, 8.2, 12, 0.5],
+      ['酸奶（常规风味）', '水果/饮品/零食', '1杯(180g)', 180, 165, 5.4, 22, 5.8],
+      ['即食鸡胸肉', '水果/饮品/零食', '1袋(100g)', 100, 133, 24, 2.5, 2.6],
+      ['每日坚果（混合小包）', '水果/饮品/零食', '1小包(25g)', 25, 145, 4.2, 6, 12],
+      ['乐事薯片（袋装）', '水果/饮品/零食', '1袋(70g)', 70, 375, 4.5, 38, 23],
+      ['啤酒（500ml听装）', '水果/饮品/零食', '1听(500ml)', 500, 195, 2, 16, 0],
+      ['蛋糕 / 提拉米苏', '水果/饮品/零食', '1切块(100g)', 100, 340, 5.5, 34, 20]
+    ];
+
+    const BUILTIN_FOODS = BUILTIN_FOODS_RAW.map((r, i) => ({
+      id: 'bf_' + i,
+      name: r[0], cat: r[1], unit: r[2], gram: r[3], kcal: r[4], p: r[5], c: r[6], f: r[7],
+      kcal100: Math.round((r[4] / r[3]) * 100)
+    }));
+
+    const CATS = ['全部', '萨莉亚/海底捞', '沙县/麻辣烫/快餐', '肯德基/麦当劳', '奶茶/咖啡/便利店', '中式家常/汤', '印度/西餐/日韩', '主食/早点', '水果/饮品/零食', '我的自定义'];
+
+    function todayStr() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+    function fmtDateCN(iso) {
+      if (!iso) return '-';
+      const m = String(iso).match(/^(\d{4})-(\d{2})-(\d{2})/);
+      return m ? `${m[1]}年${parseInt(m[2], 10)}月${parseInt(m[3], 10)}日` : String(iso);
+    }
+    function nowHM() {
+      const d = new Date();
+      return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+    }
+    function escapeHtml(s) {
+      return String(s || '').replace(/[&<>"']/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+    }
+
+    function defaultState() {
+      return {
+        updated_at: EPOCH_ISO,
+        daily_target: 2000,
+        target_modified_at: EPOCH_ISO,
+        logs: [],
+        weights: {},
+        custom_foods: [],
+        deleted_ids: []
+      };
+    }
+
+    let state = loadLocalState();
+    let currentMeal = guessMeal();
+    let currentCat = '全部';
+    let viewDay = todayStr();
+    let activeFood = null;
+    let portionMode = 'serving';
+
+    function guessMeal() {
+      const h = new Date().getHours();
+      if (h < 10) return '早餐';
+      if (h < 15) return '午餐';
+      if (h < 21) return '晚餐';
+      return '加餐';
+    }
+
+    function loadLocalState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const p = JSON.parse(raw);
+          if (p && Array.isArray(p.logs)) return p;
+        }
+      } catch (e) {}
+      return defaultState();
+    }
+
+    function persistState(pushCloud = true) {
+      state.updated_at = new Date().toISOString();
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      renderAll();
+      if (pushCloud) {
+        pushToCloud().catch(() => setSyncUI(false, '离线本地已存'));
+      }
+    }
+
+    function toast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      setTimeout(() => el.classList.remove('show'), 2200);
+    }
+
+    function switchTab(tab) {
+      document.querySelectorAll('.page').forEach((p) => p.classList.remove('active'));
+      document.getElementById('page-' + tab).classList.add('active');
+      document.querySelectorAll('[data-tab]').forEach((b) => b.classList.toggle('active', b.dataset.tab === tab));
+      renderAll();
+    }
+
+    function selectMeal(m) {
+      currentMeal = m;
+      document.querySelectorAll('#mealPills .pill').forEach((b) => b.classList.toggle('active', b.dataset.meal === m));
+    }
+
+    function allFoods() {
+      return [...(state.custom_foods || []), ...BUILTIN_FOODS];
+    }
+
+    function renderCatTabs() {
+      document.getElementById('catTabs').innerHTML = CATS.map((c) =>
+        `<button class="chip ${c === currentCat ? 'selected' : ''}" onclick="selectCat('${c}')">${c}</button>`
+      ).join('');
+    }
+    function selectCat(c) { currentCat = c; renderCatTabs(); renderFoodPicker(); }
+
+    function renderFoodPicker() {
+      const q = (document.getElementById('foodSearch').value || '').trim().toLowerCase();
+      let list = allFoods();
+      if (currentCat !== '全部') {
+        list = list.filter((f) => f.cat === currentCat);
+      }
+      if (q) {
+        list = list.filter((f) => f.name.toLowerCase().includes(q) || f.cat.toLowerCase().includes(q));
+      }
+      const box = document.getElementById('foodGrid');
+      if (!list.length) {
+        box.innerHTML = '<div class="empty" style="grid-column:1/-1;">没找到匹配食物，可点右上角「+ 自定义食物」自己添加</div>';
+        return;
+      }
+      box.innerHTML = list.slice(0, 80).map((f) => `
+        <button class="food-card" onclick="openPortionModal('${f.id}')">
+          <div style="min-width:0;">
+            <div class="food-name">${escapeHtml(f.name)}</div>
+            <div class="food-sub">${escapeHtml(f.unit)} ≈ ${f.gram}g · 每100g约 ${f.kcal100} kcal</div>
+          </div>
+          <div class="food-kcal">${f.kcal}<div style="font-size:10px;color:var(--muted);font-weight:500;">kcal/份</div></div>
+        </button>`).join('');
+    }
+
+    /* Portion Modal */
+    function openPortionModal(fid) {
+      const f = allFoods().find((x) => x.id === fid);
+      if (!f) return;
+      activeFood = f;
+      document.getElementById('pmTitle').textContent = f.name;
+      document.getElementById('pmRef').textContent = `标准：${f.unit}（约 ${f.gram}g）= ${f.kcal} kcal ｜ 每100g = ${f.kcal100} kcal`;
+      document.getElementById('pmServingLabel').textContent = `份数（1份 = ${f.unit} ≈ ${f.gram}g）`;
+      document.getElementById('pmServingVal').value = '1';
+      document.getElementById('pmGramVal').value = String(f.gram);
+      document.getElementById('pmNote').value = '';
+      setPortionMode('serving');
+      document.getElementById('portionModal').classList.add('open');
+    }
+
+    function setPortionMode(mode) {
+      portionMode = mode;
+      document.getElementById('modeServingBtn').classList.toggle('active', mode === 'serving');
+      document.getElementById('modeGramBtn').classList.toggle('active', mode === 'gram');
+      document.getElementById('pmServingBox').style.display = mode === 'serving' ? 'block' : 'none';
+      document.getElementById('pmGramBox').style.display = mode === 'gram' ? 'block' : 'none';
+      updatePortionPreview();
+    }
+    function setQuickServing(v) { document.getElementById('pmServingVal').value = v; updatePortionPreview(); }
+    function setQuickGram(v) { document.getElementById('pmGramVal').value = v; updatePortionPreview(); }
+
+    function calcActivePortion() {
+      if (!activeFood) return { grams: 0, kcal: 0, p: 0, c: 0, f: 0, desc: '' };
+      let ratio = 1, grams = activeFood.gram, desc = activeFood.unit;
+      if (portionMode === 'serving') {
+        const s = Math.max(0, parseFloat(document.getElementById('pmServingVal').value) || 0);
+        ratio = s;
+        grams = Math.round(activeFood.gram * s);
+        desc = `${s} × ${activeFood.unit} (${grams}g)`;
+      } else {
+        grams = Math.max(0, parseFloat(document.getElementById('pmGramVal').value) || 0);
+        ratio = activeFood.gram > 0 ? grams / activeFood.gram : 0;
+        desc = `${grams}g`;
+      }
+      return {
+        grams,
+        kcal: Math.round(activeFood.kcal * ratio),
+        p: Math.round(activeFood.p * ratio * 10) / 10,
+        c: Math.round(activeFood.c * ratio * 10) / 10,
+        f: Math.round(activeFood.f * ratio * 10) / 10,
+        desc
+      };
+    }
+
+    function updatePortionPreview() {
+      const r = calcActivePortion();
+      document.getElementById('pmCalcKcal').textContent = `${r.kcal} kcal`;
+      document.getElementById('pmCalcMacros').textContent = `约 ${r.grams}g · 蛋白 ${r.p}g · 碳水 ${r.c}g · 脂肪 ${r.f}g`;
+    }
+
+    function confirmAddFoodLog() {
+      if (!activeFood) return;
+      const r = calcActivePortion();
+      if (r.grams <= 0) { toast('请输入大于 0 的份数或克数'); return; }
+      const note = document.getElementById('pmNote').value.trim();
+      state.logs.unshift({
+        id: 'cal_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        date: todayStr(),
+        time: nowHM(),
+        meal: currentMeal,
+        name: activeFood.name,
+        desc: r.desc,
+        grams: r.grams,
+        kcal: r.kcal,
+        p: r.p, c: r.c, f: r.f,
+        note
+      });
+      state.logs.sort((a, b) => (b.date + b.id).localeCompare(a.date + a.id));
+      closeModals();
+      persistState(true);
+      toast(`已记录：${activeFood.name} ${r.kcal} kcal`);
+    }
+
+    function deleteLog(id) {
+      state.logs = state.logs.filter((x) => x.id !== id);
+      if (!Array.isArray(state.deleted_ids)) state.deleted_ids = [];
+      if (!state.deleted_ids.includes(id)) state.deleted_ids.push(id);
+      persistState(true);
+      toast('已删除');
+    }
+
+    /* Custom Food */
+    function openCustomFoodModal() {
+      document.getElementById('cfName').value = '';
+      document.getElementById('cfUnit').value = '1份';
+      document.getElementById('cfGram').value = '300';
+      document.getElementById('cfKcal').value = '';
+      document.getElementById('cfP').value = '0';
+      document.getElementById('cfC').value = '0';
+      document.getElementById('cfF').value = '0';
+      document.getElementById('customFoodModal').classList.add('open');
+    }
+
+    function saveCustomFood() {
+      const name = document.getElementById('cfName').value.trim();
+      const unit = document.getElementById('cfUnit').value.trim() || '1份';
+      const gram = Math.max(1, parseFloat(document.getElementById('cfGram').value) || 100);
+      const kcal = Math.max(0, parseFloat(document.getElementById('cfKcal').value) || 0);
+      const p = Math.max(0, parseFloat(document.getElementById('cfP').value) || 0);
+      const c = Math.max(0, parseFloat(document.getElementById('cfC').value) || 0);
+      const f = Math.max(0, parseFloat(document.getElementById('cfF').value) || 0);
+      if (!name) { toast('请填写食物名称'); return; }
+      if (!Array.isArray(state.custom_foods)) state.custom_foods = [];
+      state.custom_foods.unshift({
+        id: 'cf_' + Date.now(),
+        name, cat: '我的自定义', unit, gram, kcal, p, c, f,
+        kcal100: Math.round((kcal / gram) * 100)
+      });
+      closeModals();
+      persistState(true);
+      toast('已添加到我的食物库');
+    }
+
+    function deleteCustomFood(id) {
+      state.custom_foods = (state.custom_foods || []).filter((x) => x.id !== id);
+      if (!Array.isArray(state.deleted_ids)) state.deleted_ids = [];
+      if (!state.deleted_ids.includes(id)) state.deleted_ids.push(id);
+      persistState(true);
+      toast('已删除自定义食物');
+    }
+
+    function closeModals() { document.querySelectorAll('.modal-mask').forEach((m) => m.classList.remove('open')); }
+
+    /* Stats & Render */
+    function sumDay(dateStr) {
+      const items = state.logs.filter((x) => x.date === dateStr);
+      let kcal = 0, p = 0, c = 0, f = 0;
+      for (const x of items) {
+        kcal += Number(x.kcal || 0);
+        p += Number(x.p || 0);
+        c += Number(x.c || 0);
+        f += Number(x.f || 0);
+      }
+      return {
+        items,
+        kcal: Math.round(kcal),
+        p: Math.round(p * 10) / 10,
+        c: Math.round(c * 10) / 10,
+        f: Math.round(f * 10) / 10
+      };
+    }
+
+    function renderLogRow(x) {
+      return `
+        <div class="log-item">
+          <div class="log-left">
+            <div class="log-title">
+              <span class="badge badge-orange">${escapeHtml(x.meal)}</span>
+              <span>${escapeHtml(x.name)}</span>
+            </div>
+            <div class="log-meta">${escapeHtml(x.desc)} · ${fmtDateCN(x.date)} ${x.time || ''} · 蛋白${x.p}g 碳水${x.c}g 脂肪${x.f}g${x.note ? ' · ' + escapeHtml(x.note) : ''}</div>
+          </div>
+          <div class="log-right">
+            <span style="font-size:15px;font-weight:800;color:var(--orange);">${x.kcal} kcal</span>
+            <button class="btn btn-danger" onclick="deleteLog('${x.id}')">删</button>
+          </div>
+        </div>`;
+    }
+
+    function renderTodayPage() {
+      const t = todayStr();
+      const s = sumDay(t);
+      const target = Number(state.daily_target || 2000);
+      const remain = target - s.kcal;
+      const pct = target > 0 ? Math.min(100, Math.round((s.kcal / target) * 100)) : 0;
+
+      document.getElementById('kpiTodayKcal').textContent = s.kcal;
+      document.getElementById('kpiTargetText').textContent = `/ ${target} kcal`;
+      const badge = document.getElementById('kpiRemainBadge');
+      if (remain >= 0) {
+        badge.textContent = `剩余 ${remain} kcal`;
+        badge.className = 'badge badge-green';
+      } else {
+        badge.textContent = `超标 ${Math.abs(remain)} kcal`;
+        badge.className = 'badge badge-red';
+      }
+      const bar = document.getElementById('barTodayKcal');
+      bar.style.width = pct + '%';
+      bar.style.background = remain < 0 ? 'var(--red)' : pct > 85 ? 'var(--amber)' : 'var(--green)';
+
+      document.getElementById('mProtein').textContent = s.p + 'g';
+      document.getElementById('mCarb').textContent = s.c + 'g';
+      document.getElementById('mFat').textContent = s.f + 'g';
+
+      document.getElementById('todayCountLabel').textContent = `${s.items.length} 条`;
+      document.getElementById('todayLogList').innerHTML = s.items.length
+        ? s.items.map(renderLogRow).join('')
+        : '<div class="empty">今天还没记录饮食，从上面搜索食物点一下就能记</div>';
+    }
+
+    function shiftViewDay(delta) {
+      const [y, m, d] = viewDay.split('-').map(Number);
+      const dt = new Date(y, m - 1, d + delta);
+      viewDay = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+      renderHistoryPage();
+    }
+
+    function renderHistoryPage() {
+      document.getElementById('histDateLabel').textContent = fmtDateCN(viewDay);
+      const s = sumDay(viewDay);
+      const target = Number(state.daily_target || 2000);
+      document.getElementById('histTotalKcal').textContent = `${s.kcal} kcal`;
+      const diff = target - s.kcal;
+      document.getElementById('histStatus').textContent = s.kcal === 0 ? `目标 ${target} kcal` : (diff >= 0 ? `达标 · 剩余 ${diff} kcal` : `超标 ${Math.abs(diff)} kcal`);
+      document.getElementById('histMacros').textContent = `蛋白 ${s.p}g · 碳水 ${s.c}g · 脂肪 ${s.f}g`;
+      const w = (state.weights || {})[viewDay];
+      document.getElementById('histWeight').textContent = w ? `${w} kg` : '-';
+      document.getElementById('histCount').textContent = `${s.items.length} 条`;
+      document.getElementById('histLogList').innerHTML = s.items.length
+        ? s.items.map(renderLogRow).join('')
+        : '<div class="empty">这一天暂无饮食记录</div>';
+    }
+
+    function saveTodayWeight() {
+      const v = parseFloat(document.getElementById('weightInput').value);
+      if (!v || v < 20 || v > 250) { toast('请输入合理的体重 (kg)'); return; }
+      if (!state.weights) state.weights = {};
+      state.weights[todayStr()] = Math.round(v * 10) / 10;
+      document.getElementById('weightInput').value = '';
+      persistState(true);
+      toast(`已记录 ${fmtDateCN(todayStr())} 体重：${state.weights[todayStr()]} kg`);
+    }
+
+    function renderTrendPage() {
+      document.getElementById('weightTodayTag').textContent = fmtDateCN(todayStr());
+      const days = [];
+      const now = new Date();
+      for (let i = 6; i >= 0; i--) {
+        const dt = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i);
+        const ds = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+        days.push({ ds, label: `${dt.getMonth() + 1}/${dt.getDate()}`, kcal: sumDay(ds).kcal });
+      }
+      const nonZero = days.filter((x) => x.kcal > 0);
+      const avg7 = nonZero.length ? Math.round(nonZero.reduce((a, b) => a + b.kcal, 0) / nonZero.length) : 0;
+      document.getElementById('avg7Label').textContent = `近7天有记录日均 ${avg7} kcal`;
+
+      const target = Number(state.daily_target || 2000);
+      const W = 540, H = 185, padL = 42, padR = 16, padT = 22, padB = 28;
+      const maxK = Math.max(target * 1.15, ...days.map((d) => d.kcal), 500);
+      const colW = (W - padL - padR) / 7;
+      const yOf = (v) => padT + (1 - v / maxK) * (H - padT - padB);
+      const ty = yOf(target);
+
+      const bars = days.map((d, i) => {
+        const x = padL + i * colW + colW * 0.2;
+        const bw = colW * 0.6;
+        const y = yOf(d.kcal);
+        const bh = Math.max(2, (H - padB) - y);
+        const color = d.kcal > target ? '#e11d48' : '#059669';
+        return `
+          <rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${bw.toFixed(1)}" height="${bh.toFixed(1)}" rx="5" fill="${d.kcal > 0 ? color : '#e2e8f0'}"/>
+          ${d.kcal > 0 ? `<text x="${(x + bw / 2).toFixed(1)}" y="${(y - 5).toFixed(1)}" fill="#0f172a" font-size="10" font-weight="700" text-anchor="middle">${d.kcal}</text>` : ''}
+          <text x="${(x + bw / 2).toFixed(1)}" y="${H - 8}" fill="#64748b" font-size="11" text-anchor="middle">${d.label}</text>`;
+      }).join('');
+
+      document.getElementById('calChart').innerHTML = `
+        <svg viewBox="0 0 ${W} ${H}" style="width:100%;max-width:600px;height:auto;display:block;margin:0 auto;">
+          <line x1="${padL}" y1="${ty.toFixed(1)}" x2="${W - padR}" y2="${ty.toFixed(1)}" stroke="#ea580c" stroke-dasharray="4 3" stroke-width="1.5"/>
+          <text x="${padL - 4}" y="${(ty + 3).toFixed(1)}" fill="#ea580c" font-size="10" text-anchor="end">${target}</text>
+          <line x1="${padL}" y1="${H - padB}" x2="${W - padR}" y2="${H - padB}" stroke="#cbd5e1"/>
+          ${bars}
+        </svg>`;
+
+      // Weight chart
+      const wPts = Object.entries(state.weights || {}).sort((a, b) => a[0].localeCompare(b[0])).slice(-14);
+      const wBox = document.getElementById('weightChart');
+      if (!wPts.length) {
+        wBox.innerHTML = '<div class="empty">输入今日体重后自动绘制体重曲线</div>';
+        return;
+      }
+      const wVals = wPts.map(([, v]) => Number(v));
+      let minW = Math.min(...wVals) - 1, maxW = Math.max(...wVals) + 1;
+      const xW = (i) => wPts.length === 1 ? (W - padL - padR) / 2 + padL : padL + (i / (wPts.length - 1)) * (W - padL - padR);
+      const yW = (v) => padT + (1 - (v - minW) / (maxW - minW)) * (H - padT - padB);
+      const poly = wPts.map(([, v], i) => `${xW(i).toFixed(1)},${yW(v).toFixed(1)}`).join(' ');
+      const dots = wPts.map(([d, v], i) => `
+        <circle cx="${xW(i).toFixed(1)}" cy="${yW(v).toFixed(1)}" r="4.5" fill="#2563eb"/>
+        <text x="${xW(i).toFixed(1)}" y="${(yW(v) - 10).toFixed(1)}" fill="#0f172a" font-size="11" font-weight="700" text-anchor="middle">${v}</text>
+        <text x="${xW(i).toFixed(1)}" y="${H - 8}" fill="#64748b" font-size="10" text-anchor="middle">${d.slice(5)}</text>`).join('');
+
+      wBox.innerHTML = `
+        <svg viewBox="0 0 ${W} ${H}" style="width:100%;max-width:600px;height:auto;display:block;margin:0 auto;">
+          <line x1="${padL}" y1="${H - padB}" x2="${W - padR}" y2="${H - padB}" stroke="#cbd5e1"/>
+          ${wPts.length > 1 ? `<polyline fill="none" stroke="#2563eb" stroke-width="2.5" points="${poly}"/>` : ''}
+          ${dots}
+        </svg>`;
+    }
+
+    function saveManualTarget() {
+      const v = Math.round(parseFloat(document.getElementById('manualTargetInput').value) || 0);
+      if (v < 800 || v > 6000) { toast('请输入 800–6000 之间的目标'); return; }
+      state.daily_target = v;
+      state.target_modified_at = new Date().toISOString();
+      persistState(true);
+      toast(`每日目标已设为 ${v} kcal`);
+    }
+
+    function calcAndApplyTarget() {
+      const sex = document.getElementById('calcSex').value;
+      const age = parseFloat(document.getElementById('calcAge').value) || 22;
+      const h = parseFloat(document.getElementById('calcHeight').value) || 175;
+      const w = parseFloat(document.getElementById('calcWeight').value) || 70;
+      const act = parseFloat(document.getElementById('calcAct').value) || 1.375;
+      const goal = parseFloat(document.getElementById('calcGoal').value) || 0;
+      const bmr = 10 * w + 6.25 * h - 5 * age + (sex === 'm' ? 5 : -161);
+      const target = Math.max(1200, Math.round((bmr * act + goal) / 10) * 10);
+      state.daily_target = target;
+      state.target_modified_at = new Date().toISOString();
+      persistState(true);
+      toast(`估算基础代谢 ${Math.round(bmr)}，每日目标已设为 ${target} kcal`);
+    }
+
+    function renderSettingsPage() {
+      const t = Number(state.daily_target || 2000);
+      document.getElementById('curTargetBadge').textContent = `${t} kcal`;
+      document.getElementById('manualTargetInput').value = t;
+      const cfs = state.custom_foods || [];
+      document.getElementById('customFoodList').innerHTML = cfs.length
+        ? cfs.map((f) => `
+          <div class="log-item">
+            <div class="log-left">
+              <div class="log-title">${escapeHtml(f.name)}</div>
+              <div class="log-meta">${escapeHtml(f.unit)} ≈ ${f.gram}g · ${f.kcal} kcal（每100g约 ${f.kcal100} kcal）</div>
+            </div>
+            <button class="btn btn-danger" onclick="deleteCustomFood('${f.id}')">删</button>
+          </div>`).join('')
+        : '<div class="empty">还没有自定义食物，点右上角随时添加</div>';
+    }
+
+    /* Export */
+    function exportCSV() {
+      const head = ['日期', '时间', '餐次', '食物', '份量/克数', '重量(g)', '热量(kcal)', '蛋白(g)', '碳水(g)', '脂肪(g)', '备注'];
+      const rows = state.logs.map((x) => [x.date, x.time || '', x.meal, x.name, x.desc, x.grams, x.kcal, x.p, x.c, x.f, (x.note || '').replace(/,/g, '，')]);
+      const csv = '\uFEFF' + [head, ...rows].map((r) => r.join(',')).join('\n');
+      downloadBlob(new Blob([csv], { type: 'text/csv;charset=utf-8' }), `热量账本_${todayStr()}.csv`);
+    }
+    function exportJSON() {
+      downloadBlob(new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' }), `热量账本备份_${todayStr()}.json`);
+    }
+    function downloadBlob(blob, name) {
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    }
+
+    /* Zero-Login Smart-Merge Cloud Sync (Never Overwrites Real Data With Empty Defaults) */
+    function sbHeaders(extra = {}) {
+      return Object.assign({ 'apikey': DEFAULT_SB_KEY, 'Content-Type': 'application/json' }, extra);
+    }
+    function setSyncUI(online, text) {
+      document.getElementById('syncDot').className = 'sync-dot' + (online ? ' online' : '');
+      document.getElementById('syncStatusText').textContent = text;
+      const b = document.getElementById('cloudBadge');
+      if (b) { b.textContent = online ? '已实时同步' : text; b.className = 'badge ' + (online ? 'badge-green' : 'badge-amber'); }
+    }
+
+    function mergeStates(local, cloud) {
+      const delSet = new Set([...(local.deleted_ids || []), ...(cloud.deleted_ids || [])]);
+      const logMap = new Map();
+      for (const x of (cloud.logs || [])) if (!delSet.has(x.id)) logMap.set(x.id, x);
+      for (const x of (local.logs || [])) if (!delSet.has(x.id)) logMap.set(x.id, x);
+      const logs = Array.from(logMap.values()).sort((a, b) => (b.date + b.id).localeCompare(a.date + a.id));
+
+      const cfMap = new Map();
+      for (const x of (cloud.custom_foods || [])) if (!delSet.has(x.id)) cfMap.set(x.id, x);
+      for (const x of (local.custom_foods || [])) if (!delSet.has(x.id)) cfMap.set(x.id, x);
+      const custom_foods = Array.from(cfMap.values());
+
+      const localNewer = new Date(local.updated_at || EPOCH_ISO).getTime() >= new Date(cloud.updated_at || EPOCH_ISO).getTime();
+      const weights = Object.assign({}, cloud.weights || {});
+      for (const [k, v] of Object.entries(local.weights || {})) {
+        if (v && (!weights[k] || localNewer)) weights[k] = v;
+      }
+
+      const lt = new Date(local.target_modified_at || EPOCH_ISO).getTime();
+      const ct = new Date(cloud.target_modified_at || EPOCH_ISO).getTime();
+      const daily_target = lt > ct ? (local.daily_target || 2000) : (cloud.daily_target || local.daily_target || 2000);
+      const target_modified_at = new Date(Math.max(lt, ct)).toISOString();
+
+      const maxTime = Math.max(
+        new Date(local.updated_at || EPOCH_ISO).getTime(),
+        new Date(cloud.updated_at || EPOCH_ISO).getTime()
+      );
+      return {
+        updated_at: new Date(maxTime).toISOString(),
+        daily_target, target_modified_at, logs, weights, custom_foods,
+        deleted_ids: Array.from(delSet).slice(-400)
+      };
+    }
+
+    async function pullOrMergeCloud() {
+      const res = await fetch(`${DEFAULT_SB_URL}/rest/v1/jax_calorie?sync_key=eq.${SYNC_KEY}&select=payload,updated_at`, {
+        method: 'GET', headers: sbHeaders()
+      });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const rows = await res.json();
+      const data = rows && rows[0];
+      if (data && data.payload && Array.isArray(data.payload.logs)) {
+        const merged = mergeStates(state, data.payload);
+        const changedCloud = JSON.stringify(merged) !== JSON.stringify(data.payload);
+        state = merged;
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        renderAll();
+        if (changedCloud && state.updated_at !== EPOCH_ISO) await pushToCloud();
+      } else if (state.updated_at !== EPOCH_ISO) {
+        await pushToCloud();
+      }
+      setSyncUI(true, '云端已同步');
+    }
+
+    async function pushToCloud() {
+      const res = await fetch(`${DEFAULT_SB_URL}/rest/v1/jax_calorie`, {
+        method: 'POST',
+        headers: sbHeaders({ 'Prefer': 'resolution=merge-duplicates,return=minimal' }),
+        body: JSON.stringify({ sync_key: SYNC_KEY, payload: state, updated_at: state.updated_at })
+      });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      setSyncUI(true, '云端已同步');
+    }
+
+    async function syncNow(silent = false) {
+      try {
+        setSyncUI(false, '同步中...');
+        await pullOrMergeCloud();
+        if (!silent) toast('同步成功');
+      } catch (err) {
+        setSyncUI(false, '点击重试同步');
+        if (!silent) toast('同步失败：' + (err.message || err));
+      }
+    }
+
+    function renderAll() {
+      renderTodayPage();
+      renderHistoryPage();
+      renderTrendPage();
+      renderSettingsPage();
+      renderFoodPicker();
+    }
+
+    /* Init */
+    const tCN = fmtDateCN(todayStr());
+    document.getElementById('topTodayDate').textContent = tCN;
+    document.getElementById('sideTodayDate').textContent = tCN;
+    selectMeal(currentMeal);
+    renderCatTabs();
+    renderAll();
+    syncNow(true);
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') syncNow(true); });
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
+  </script>
+</body>
+</html>

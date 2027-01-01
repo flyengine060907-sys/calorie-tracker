@@ -1,0 +1,18 @@
+{
+  "name": "每日热量账本 · Calorie Tracker",
+  "short_name": "热量账本",
+  "description": "严谨精确的每日饮食热量记录（支持按份/按克计算，手机电脑实时同步）",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#f8fafc",
+  "theme_color": "#ffffff",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
