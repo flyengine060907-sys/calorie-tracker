@@ -1,5 +1,5 @@
-const CACHE_NAME = 'calorie-tracker-v7';
-const ASSETS = ['./', './index.html', './manifest.json', './icon.svg', './apple-touch-icon.png'];
+const CACHE_NAME = 'calorie-tracker-v8';
+const ASSETS = ['./', './index.html', './manifest.json', './icon.svg', './apple-touch-icon.png', './foods_db.js'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE_NAME).then((c) => c.addAll(ASSETS)));
