@@ -636,6 +636,16 @@
         <div id="pmCalcMacros" style="font-size:12px;color:var(--muted);margin-top:4px;">约 0g · 蛋白 0g · 碳水 0g · 脂肪 0g</div>
       </div>
 
+      <div id="pmMealBox" class="field" style="display:none;">
+        <label>餐次</label>
+        <select id="pmMealSelect">
+          <option value="早餐">早餐</option>
+          <option value="午餐">午餐</option>
+          <option value="晚餐">晚餐</option>
+          <option value="加餐">加餐</option>
+        </select>
+      </div>
+
       <div class="field">
         <label>备注（选填）</label>
         <input id="pmNote" class="input" type="text" placeholder="例如：少油 / 去皮 / 半糖" />
@@ -643,7 +653,7 @@
 
       <div class="modal-actions">
         <button class="btn btn-ghost" style="flex:1;" onclick="closeModals()">取消</button>
-        <button class="btn btn-primary" style="flex:1;" onclick="confirmAddFoodLog()">确认记录</button>
+        <button id="pmConfirmBtn" class="btn btn-primary" style="flex:1;" onclick="confirmAddFoodLog()">确认记录</button>
       </div>
     </div>
   </div>
@@ -890,18 +900,60 @@
       }).join('');
     }
 
-    /* Portion Modal */
+    /* Portion Modal (Add + Edit) */
+    let editingLogId = null;
+
     function openPortionModal(fid) {
       const f = allFoods().find((x) => x.id === fid);
       if (!f) return;
+      editingLogId = null;
       activeFood = f;
       document.getElementById('pmTitle').textContent = f.name;
       document.getElementById('pmRef').textContent = `标准：${f.unit}（约 ${f.gram}g）= ${f.kcal} kcal ｜ 每100g = ${f.kcal100} kcal`;
       document.getElementById('pmServingLabel').textContent = `份数（1份 = ${f.unit} ≈ ${f.gram}g）`;
       document.getElementById('pmServingVal').value = '1';
       document.getElementById('pmGramVal').value = String(f.gram);
+      document.getElementById('pmMealBox').style.display = 'none';
       document.getElementById('pmNote').value = '';
+      document.getElementById('pmConfirmBtn').textContent = '确认记录';
       setPortionMode('serving');
+      document.getElementById('portionModal').classList.add('open');
+    }
+
+    function openEditLogModal(id) {
+      const log = state.logs.find((x) => x.id === id);
+      if (!log) return;
+      editingLogId = id;
+      const matched = allFoods().find((x) => x.name === log.name);
+      const baseGram = matched ? matched.gram : Math.max(1, Number(log.grams) || 100);
+      const baseKcal = matched ? matched.kcal : Number(log.kcal || 0);
+      const baseP = matched ? matched.p : Number(log.p || 0);
+      const baseC = matched ? matched.c : Number(log.c || 0);
+      const baseF = matched ? matched.f : Number(log.f || 0);
+      const baseUnit = matched ? matched.unit : '1份';
+      activeFood = {
+        id: matched ? matched.id : 'edit_' + id,
+        name: log.name,
+        unit: baseUnit,
+        gram: baseGram,
+        kcal: baseKcal,
+        p: baseP, c: baseC, f: baseF,
+        kcal100: Math.round((baseKcal / baseGram) * 100)
+      };
+      const curGrams = Math.max(1, Number(log.grams) || baseGram);
+      const curServings = Math.round((curGrams / baseGram) * 100) / 100;
+      document.getElementById('pmTitle').textContent = '修改：' + log.name;
+      document.getElementById('pmRef').textContent = `参考：${baseUnit}（约 ${baseGram}g）= ${baseKcal} kcal ｜ 每100g = ${activeFood.kcal100} kcal`;
+      document.getElementById('pmServingLabel').textContent = `份数（1份 = ${baseUnit} ≈ ${baseGram}g）`;
+      document.getElementById('pmServingVal').value = String(curServings);
+      document.getElementById('pmGramVal').value = String(curGrams);
+      document.getElementById('pmMealBox').style.display = 'block';
+      document.getElementById('pmMealSelect').value = log.meal || '午餐';
+      document.getElementById('pmNote').value = log.note || '';
+      document.getElementById('pmConfirmBtn').textContent = '保存修改';
+      // 如果原记录是按克数记的（desc 不含 ×），默认直接切到按克修改，改 300g -> 250g 最快！
+      const wasGram = !String(log.desc || '').includes('×');
+      setPortionMode(wasGram ? 'gram' : 'serving');
       document.getElementById('portionModal').classList.add('open');
     }
 
@@ -950,6 +1002,27 @@
       const r = calcActivePortion();
       if (r.grams <= 0) { toast('请输入大于 0 的份数或克数'); return; }
       const note = document.getElementById('pmNote').value.trim();
+      const nowIso = new Date().toISOString();
+      if (editingLogId) {
+        const idx = state.logs.findIndex((x) => x.id === editingLogId);
+        if (idx >= 0) {
+          const old = state.logs[idx];
+          state.logs[idx] = Object.assign({}, old, {
+            meal: document.getElementById('pmMealSelect').value || old.meal,
+            desc: r.desc,
+            grams: r.grams,
+            kcal: r.kcal,
+            p: r.p, c: r.c, f: r.f,
+            note,
+            modified_at: nowIso
+          });
+        }
+        editingLogId = null;
+        closeModals();
+        persistState(true);
+        toast(`已修改：${activeFood.name} ${r.desc} (${r.kcal} kcal)`);
+        return;
+      }
       state.logs.unshift({
         id: 'cal_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
         date: todayStr(),
@@ -960,7 +1033,8 @@
         grams: r.grams,
         kcal: r.kcal,
         p: r.p, c: r.c, f: r.f,
-        note
+        note,
+        modified_at: nowIso
       });
       state.logs.sort((a, b) => (b.date + b.id).localeCompare(a.date + a.id));
       closeModals();
@@ -1053,6 +1127,7 @@
           </div>
           <div class="log-right">
             <span style="font-size:15px;font-weight:800;color:var(--orange);">${x.kcal} kcal</span>
+            <button class="btn btn-ghost" style="padding:5px 9px;font-size:12px;" onclick="openEditLogModal('${x.id}')">改</button>
             <button class="btn btn-danger" onclick="deleteLog('${x.id}')">删</button>
           </div>
         </div>`;
@@ -1306,8 +1381,13 @@
     function mergeStates(local, cloud) {
       const delSet = new Set([...(local.deleted_ids || []), ...(cloud.deleted_ids || [])]);
       const logMap = new Map();
+      const logTime = (x) => x.modified_at ? new Date(x.modified_at).getTime() : 0;
       for (const x of (cloud.logs || [])) if (!delSet.has(x.id)) logMap.set(x.id, x);
-      for (const x of (local.logs || [])) if (!delSet.has(x.id)) logMap.set(x.id, x);
+      for (const x of (local.logs || [])) {
+        if (delSet.has(x.id)) continue;
+        const prev = logMap.get(x.id);
+        if (!prev || logTime(x) >= logTime(prev)) logMap.set(x.id, x);
+      }
       const logs = Array.from(logMap.values()).sort((a, b) => (b.date + b.id).localeCompare(a.date + a.id));
 
       const cfMap = new Map();
