@@ -1,4 +1,4 @@
-const CACHE_NAME = 'calorie-tracker-v9';
+const CACHE_NAME = 'calorie-tracker-v10';
 const ASSETS = ['./', './index.html', './manifest.json', './icon.svg', './apple-touch-icon.png', './foods_db.js'];
 
 self.addEventListener('install', (e) => {
